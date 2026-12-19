@@ -56,6 +56,15 @@ def surface(w, h, bg, a, b, line, r):
     shape = mask(w - 4, h - 6, r)
     if a == b == line == bg:
         return img
+    if STYLE['ornament'] == 'oneui':
+        r = min(22, (h - 6) // 2, (w - 4) // 2)
+        edge = mask(w - 4, h - 6, r)
+        img.paste(blend(bg, '#7188ac', 0.17), (2, 3), edge)
+        img.paste(gradient(w - 4, h - 6, a, b), (2, 1), edge)
+        if line == TEXT:
+            img.paste(TEXT, (2, 1), edge)
+            img.paste(gradient(w - 8, h - 10, a, b), (4, 3), mask(w - 8, h - 10, r - 2))
+        return img
     if STYLE['ornament'] == 'wilds':
         # Cut brass corners, recessed edges and a small woven border.
         iw, ih = w - 6, h - 8
@@ -78,27 +87,16 @@ def surface(w, h, bg, a, b, line, r):
         img.paste(line, (2, 1), shape)
         img.paste(plate, (3, 2), mask(iw, ih, max(0, r - 1)))
         return img
-    if STYLE['ornament'] == 'slash':
-        pen = ImageDraw.Draw(img)
-        cut = min(9, h // 4)
-
-        def outline(inset):
-            l, t, right, bottom = 2 + inset, 1 + inset, w - 3 - inset, h - 6 - inset
-            return [
-                (l, t),
-                (right - cut, t),
-                (right, t + cut),
-                (right, bottom),
-                (l + cut, bottom),
-                (l, bottom - cut),
-            ]
-
-        pen.polygon(outline(0), fill=line)
-        crop = Image.new('L', (w, h))
-        ImageDraw.Draw(crop).polygon(outline(1), fill=255)
-        img.paste(gradient(w, h, a, b), (0, 0), crop)
-        for x in (w - 24, w - 19):
-            pen.line((x, 4, x + 6, 10), fill=line, width=2)
+    if STYLE['ornament'] in ('slash', 'circuit'):
+        img.paste(gradient(w - 4, h - 6, a, b), (2, 1), shape)
+        if line == TEXT:
+            ImageDraw.Draw(img).rounded_rectangle((2, 1, w - 3, h - 6), r, outline=TEXT, width=2)
+        elif line != BORDER and a.lower() != STYLE['gradient_start'].lower():
+            pen = ImageDraw.Draw(img)
+            if STYLE['ornament'] == 'circuit':
+                pen.rectangle((2, 2, 4, h - 7), fill=line)
+            else:
+                pen.rectangle((7, h - 8, w - 8, h - 6), fill=line)
         return img
     glow = Image.new('L', (w, h))
     glow.paste(shape, (2, 4))
@@ -109,15 +107,12 @@ def surface(w, h, bg, a, b, line, r):
     )
     img.paste(line, (2, 1), shape)
     img.paste(gradient(w - 6, h - 8, a, b), (3, 2), mask(w - 6, h - 8, max(0, r - 1)))
-    if STYLE['ornament'] == 'circuit':
-        pen = ImageDraw.Draw(img)
-        pen.line([(6, h - 11), (13, h - 11), (17, h - 7), (30, h - 7)], fill=line)
-        pen.rectangle((5, h - 12, 7, h - 10), fill=line)
-        pen.line((w - 26, 3, w - 8, 3), fill=line, width=2)
     return img
 
 
 def divider(parent):
+    if STYLE['ornament'] == 'oneui':
+        return tk.Frame(parent, bg=BG, height=1)
     if STYLE['ornament'] == 'none':
         return tk.Frame(parent, bg=BORDER, height=1)
     bar = tk.Canvas(parent, bg=BG, height=15, width=1, bd=0, highlightthickness=0)
@@ -218,7 +213,7 @@ def chrome(window):
         get = u.GetAncestor
         get.restype = ctypes.c_void_p
         hwnd = ctypes.c_void_p(get(ctypes.c_void_p(window.winfo_id()), 2))
-        for key, value in ((20, 1), (33, 1 if CLASSIC else 2)):
+        for key, value in ((20, int(sum(ImageColor.getrgb(BG)) < 384)), (33, 1 if CLASSIC else 2)):
             ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, key, ctypes.byref(ctypes.c_int(value)), 4)
     except (AttributeError, OSError):
         pass
@@ -253,7 +248,7 @@ def setup(root):
     style.map(
         'Treeview',
         background=[('selected', STYLE['selected'] if not CLASSIC else '#304957')],
-        foreground=[('selected', AQUA)],
+        foreground=[('selected', INK if STYLE['ornament'] == 'oneui' else AQUA)],
     )
     # Keep native checkbutton semantics, keyboard navigation and variable traces.
     icons = []
@@ -296,7 +291,10 @@ def setup(root):
         'TCheckbutton',
         background=[('active', PANEL)],
         foreground=[('active', TEXT)],
-        indicatorbackground=[('selected', AQUA), ('!selected', BG)],
+        indicatorbackground=[
+            ('selected', INK if STYLE['ornament'] == 'oneui' else AQUA),
+            ('!selected', BG),
+        ],
     )
 
 
@@ -350,7 +348,7 @@ class Button(tk.Canvas):
         self.active = self.hover = self.pressed = self.focused = False
         self.level = self.selection = 0.0
         self.job = None
-        self.font = Font(self, family=FONT, size=-14, weight='bold')
+        self.font = Font(self, family=FONT, size=-13 if height <= 42 else -14, weight='bold')
         self.bind('<Configure>', lambda e: self.draw())
         self.bind('<Enter>', lambda e: self.set_state('hover', True))
         self.bind('<Leave>', lambda e: self.set_state('hover', False))
@@ -401,7 +399,7 @@ class Button(tk.Canvas):
         if self.kind == 'primary':
             a, b, edge, fg = STYLE['gradient_start'], STYLE['gradient_end'], AQUA, INK
         elif self.kind == 'danger':
-            fg = '#ffacb9'
+            fg = '#bc243a' if sum(ImageColor.getrgb(BG)) >= 384 else '#ffacb9'
         elif self.kind == 'quiet':
             a, b, edge, fg = self['bg'], self['bg'], self['bg'], MUTED
         if CLASSIC and self.kind != 'quiet':
@@ -414,25 +412,29 @@ class Button(tk.Canvas):
         a = blend(a, STYLE['selected'], self.selection)
         b = blend(b, STYLE['selected_end'], self.selection)
         edge = blend(edge, AQUA, self.selection)
-        fg = blend(fg, INK if CLASSIC else AQUA, self.selection)
+        fg = blend(fg, INK if CLASSIC or STYLE['ornament'] == 'oneui' else AQUA, self.selection)
         t = self.level
         a, b = blend(a, '#ffffff', t * 0.11), blend(b, LILAC, t * 0.16)
         edge = blend(edge, LILAC, t * 0.7)
+        if STYLE['ornament'] == 'oneui':
+            a = blend(a, LILAC, t * 0.18)
+            b = blend(b, AQUA, t * 0.10)
         if self.focused:
             edge = TEXT
         if self.pressed:
             a, b = blend(a, BG, 0.26), blend(b, BG, 0.26)
         y = 2 if self.pressed else -round(t)
+        icon = self.icon or ('\ue73e' if STYLE['ornament'] == 'oneui' and self.active else '')
         img = surface(w, h, self['bg'], a, b, edge, 13)
         self.image = ImageTk.PhotoImage(img, master=self)
         self.delete('all')
         self.create_image(0, y, image=self.image, anchor='nw')
-        limit = w - (46 if self.icon else 16)
+        limit = w - (46 if icon else 16)
         txt = fit_label(self, self.text, limit, self.font)
-        cx = (w - self.font.measure(txt) + (23 if self.icon else 0)) // 2
+        cx = (w - self.font.measure(txt) + (23 if icon else 0)) // 2
         cy = h // 2 - 2 + y
-        if self.icon:
-            self.create_text(cx - 16, cy, text=self.icon, font=('Segoe MDL2 Assets', -15), fill=fg)
+        if icon:
+            self.create_text(cx - 16, cy, text=icon, font=('Segoe MDL2 Assets', -15), fill=fg)
         self.create_text(cx, cy, text=txt, font=self.font, anchor='w', fill=fg)
 
 
@@ -511,7 +513,7 @@ class StatusTile(Button):
             else blend(STYLE['button_end'], STYLE['selected'], self.selection)
         )
         img = surface(w, h, BG, blend(bg, LILAC, t * 0.25), bg, edge, 14).copy()
-        iw, ih = w - 10, h - 36
+        iw, ih = w - 10, h - 32
         art = ImageOps.pad(self.art, (iw, ih), color=BG, method=Image.Resampling.LANCZOS)
         if self.pressed:
             art = Image.blend(art, Image.new('RGB', art.size, BG), 0.20)
@@ -522,12 +524,13 @@ class StatusTile(Button):
         self.create_image(0, y, image=self.image, anchor='nw')
         self.create_text(
             w // 2,
-            h - 19 + y,
+            h - 17 + y,
             text=fit_label(self, self.text, w - 16, self.font),
-            fill=blend(TEXT, INK if CLASSIC else AQUA, self.selection),
+            fill=blend(TEXT, INK if CLASSIC or STYLE['ornament'] == 'oneui' else AQUA, self.selection),
             font=self.font,
         )
         if self.active:
             x = w - 20
-            self.create_oval(x - 10, y + 8, x + 10, y + 28, fill=AQUA, outline=INK)
+            mark = STYLE['selected'] if STYLE['ornament'] == 'oneui' else AQUA
+            self.create_oval(x - 10, y + 8, x + 10, y + 28, fill=mark, outline=INK)
             self.create_line(x - 5, y + 18, x - 1, y + 22, x + 5, y + 14, fill=INK, width=2)

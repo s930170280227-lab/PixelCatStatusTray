@@ -59,7 +59,7 @@ def parse(raw):
     theme = {**BUILTINS[base], **raw, 'name': name.strip()}
     for key, val in theme.items():
         if key == 'ornament':
-            if val not in ('none', 'wilds', 'circuit', 'slash', 'orbit'):
+            if val not in ('none', 'wilds', 'circuit', 'slash', 'orbit', 'oneui'):
                 raise ValueError(key)
             continue
         if key in ('base', 'name'):

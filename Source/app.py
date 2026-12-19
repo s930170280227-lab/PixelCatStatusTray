@@ -359,14 +359,15 @@ class App:
             self.root.after_idle(self._choose, 'theme', key)
 
     def _settings_controls(self):
-        self.settings_row = tk.Frame(self.content, bg=ui.BG)
-        row = tk.Frame(self.settings_row, bg=ui.BG)
+        self.settings_row = self._band(self.SETTINGS_HEIGHT - 4)
+        row = tk.Frame(self.settings_row, bg=ui.BG, height=36)
         row.pack(fill='x')
+        row.pack_propagate(False)
         ui.label(row, '介面造型', 14, ui.MUTED, True).pack(side='left', padx=(5, 16))
         style = ttk.Style(self.root)
         style.configure(
             'Skin.TCombobox',
-            padding=7,
+            padding=4,
             background=ui.PANEL,
             arrowcolor=ui.AQUA,
             bordercolor=ui.BORDER,
@@ -393,15 +394,15 @@ class App:
             state='readonly',
             style='Skin.TCombobox',
             font=(ui.FONT, -14, 'bold'),
-            width=10,
-            height=7,
+            width=9,
+            height=9,
             values=[v['name'] for v in self.skins.values()],
         )
         self.theme_box.set(ui.STYLE['name'])
         self.theme_box.pack(side='left', fill='x', expand=True, padx=(3, 5))
         self.theme_box.bind('<<ComboboxSelected>>', self._theme_selected)
-        ui.Button(row, '資料夾', self._open_themes, 94, 43, icon='\ue838').pack(side='left')
-        ui.Button(row, '重載', self._reload_themes, 81, 43, icon='\ue72c').pack(side='left')
+        ui.Button(row, '資料夾', self._open_themes, 72, 36).pack(side='left')
+        ui.Button(row, '重載', self._reload_themes, 60, 36).pack(side='left')
         self.choices = {}
         for key, title, options in [
             (
@@ -414,29 +415,38 @@ class App:
             row.pack(fill='x')
             ui.label(row, title, 14, ui.MUTED, True).pack(side='left', padx=(5, 16))
             for option, text, icon in options:
-                btn = ui.Button(row, text, lambda k=key, v=option: self._choose(k, v), 148, 43, icon=icon)
+                btn = ui.Button(row, text, lambda k=key, v=option: self._choose(k, v), 126, 36, icon=icon)
                 btn.pack(side='left', fill='x', expand=True, padx=1)
                 btn.set_state('active', self.config[key] == option)
                 self.choices[key, option] = btn
+        bottom = tk.Frame(self.settings_row, bg=ui.BG)
+        bottom.pack(fill='x')
+        self.startup_btn = ui.Button(bottom, '', self.handle_toggle_startup, 186, 36, 'quiet', '\ue7e8')
+        self.startup_btn.pack(side='left')
+        self._update_startup_label()
+        ui.Button(bottom, '結束程式', self.close, 108, 36, 'quiet', '\ue7e8').pack(side='right')
         if self.settings_open:
             self.settings_row.pack(fill='x', pady=(0, 4))
 
+    # Shared popup geometry. Skins paint the controls but never size them.
+    WIDTH, HEADER, SUMMARY, FOOTER, SETTINGS_HEIGHT = 404, 36, 40, 38, 112
+    TOP, GAP, BOTTOM = 10, 8, 6
+
+    def _band(self, height):
+        band = tk.Frame(self.content, bg=ui.BG, height=height)
+        band.pack_propagate(False)
+        return band
+
     def _build_ui(self):
-        self.content = tk.Frame(self.root, bg=ui.BG, width=440)
-        self.content.pack(padx=16, pady=(14, 10), fill='both', expand=True)
-        header = tk.Frame(self.content, bg=ui.BG)
-        header.pack(fill='x', pady=(0, 11), padx=4)
-        self.logo = ImageTk.PhotoImage(load_app_icon(32), master=self.root)
+        self.root.resizable(False, False)
+        self.content = tk.Frame(self.root, bg=ui.BG)
+        self.content.pack(padx=12, pady=(self.TOP, self.BOTTOM), fill='both', expand=True)
+        header = self._band(self.HEADER)
+        header.pack(fill='x', padx=3)
+        self.logo = ImageTk.PhotoImage(load_app_icon(26), master=self.root)
         ui.label(header, image=self.logo).pack(side='left')
-        ui.label(header, 'Pixel Cat', 19, bold=True).pack(side='left', padx=(9, 6))
-        ui.label(
-            header,
-            'WILDS' if ui.STYLE['ornament'] == 'wilds' else ui.STYLE['name'][:8],
-            11,
-            ui.LILAC,
-            True,
-        ).pack(side='left', pady=(5, 0))
-        self.settings_btn = ui.Button(header, '設定', self._toggle_settings, 85, 39, icon='\ue713')
+        ui.label(header, 'Pixel Cat', 17, bold=True).pack(side='left', padx=7)
+        self.settings_btn = ui.Button(header, '設定', self._toggle_settings, 74, 35, icon='\ue713')
         self.settings_btn.pack(side='right', padx=(10, 0))
         self.settings_btn.set_state('active', self.settings_open)
         usb = ui.label(header, textvariable=self.usb_text, size=13, color=ui.MUTED, cursor='hand2')
@@ -451,33 +461,34 @@ class App:
         self.device_trace = self.device_message.trace_add('write', self.refresh_usb_indicator)
         self.refresh_usb_indicator()
         self._settings_controls()
-        line = self.summary = tk.Frame(self.content, bg=ui.BG)
-        line.pack(fill='x', padx=4, pady=(8, 6))
-        self.current_label = ui.label(line, size=14, color=ui.AQUA, bold=True)
+        line = self.summary = self._band(self.SUMMARY)
+        line.pack(fill='x', padx=5)
+        ui.label(line, '目前狀態', 12, ui.MUTED).pack(side='left', padx=(0, 9))
+        self.current_label = ui.label(line, size=17, color=ui.AQUA, bold=True)
         self.current_label.pack(side='left')
         self.clock = ui.label(line, size=13, color=ui.MUTED)
-        self.clock.configure(text=datetime.now().strftime('%m / %d     %H:%M:%S'))
         self.clock.pack(side='right')
-        self.grid_host = tk.Frame(self.content, bg=ui.BG)
-        self.grid_host.pack(fill='x')
+        self._update_time(datetime.now())
         self.notice_label = ui.label(
-            self.content, textvariable=self.notice_text, size=13, color='#ffd493', wraplength=426
+            line, textvariable=self.notice_text, size=13, color=ui.TEXT, wraplength=366
         )
-        self.notice_divider = ui.divider(self.content)
-        self.notice_divider.pack(fill='x', pady=(10, 9), padx=3)
         self.notice_trace = self.notice_text.trace_add('write', self._update_notice_banner)
         self._update_notice_banner()
-        row = tk.Frame(self.content, bg=ui.BG)
-        row.pack(fill='x')
-        ui.Button(row, '管理狀態', self.open_manager, 244, 48, 'primary', '\ue70f').pack(side='left')
-        ui.Button(row, '連接 USB', self.connect, 190, 48, icon='\ue88e').pack(side='right')
-        bottom = tk.Frame(self.content, bg=ui.BG)
-        bottom.pack(fill='x')
-        self.startup_btn = ui.Button(bottom, '', self.handle_toggle_startup, 186, 38, 'quiet', '\ue7e8')
-        self.startup_btn.pack(side='left')
-        self._update_startup_label()
-        ui.Button(bottom, '結束程式', self.close, 108, 38, 'quiet', '\ue7e8').pack(side='right')
+        self.grid_host = self._band(1)
+        self.grid_host.pack(fill='x')
+        self.grid_host.grid_propagate(False)
+        row = self._band(self.FOOTER)
+        row.pack(fill='x', pady=(self.GAP, 0))
+        ui.Button(row, '管理狀態', self.open_manager, 1, self.FOOTER, 'primary', '\ue70f').pack(
+            side='left', expand=True, fill='x', padx=1
+        )
+        ui.Button(row, '連接 USB', self.connect, 1, self.FOOTER, icon='\ue88e').pack(
+            side='right', expand=True, fill='x', padx=1
+        )
         self.root.bind('<Escape>', lambda e: self.on_window_close())
+
+    def _update_time(self, now):
+        self.clock.configure(text=now.strftime('%m/%d   %H:%M:%S'))
 
     def _update_startup_label(self):
         on = is_startup_enabled(APP_NAME)
@@ -486,15 +497,11 @@ class App:
         self.startup_btn.draw()
 
     def _update_notice_banner(self, *_):
-        msg = self.notice_text.get().strip()
-        # Geometry management is independent of window visibility (e.g. system tray).
-        packed = self.notice_label.winfo_manager() == 'pack'
-        if msg and not packed:
-            self.notice_label.pack(fill='x', pady=(6, 0), before=self.notice_divider)
-        elif not msg and packed:
-            self.notice_label.pack_forget()
-        if self.root.winfo_viewable():
-            self.root.after_idle(self._fit_window_geometry)
+        if self.notice_text.get().strip():
+            self.notice_label.place(x=0, y=0, relwidth=1, relheight=1)
+            self.notice_label.lift()
+        else:
+            self.notice_label.place_forget()
 
     def set_notice(self, message: str, duration_ms: int = 5000):
         if self._notice_after_id is not None:
@@ -514,15 +521,14 @@ class App:
         count = len(self.statuses)
         rows = (count + 2) // 3
         compact = self.config['display_mode'] == 'compact'
-        row_height = 48 if compact else 126
-        n = min(
-            4,
-            rows,
-            max(
-                1,
-                (self.root.winfo_screenheight() - 292 - (90 if self.settings_open else 0)) // row_height,
-            ),
-        )
+        row_height = 42 if compact else 106
+        fixed = 2 + self.TOP + self.HEADER + self.SUMMARY + self.GAP + self.FOOTER + self.BOTTOM
+        if self.settings_open:
+            fixed += self.SETTINGS_HEIGHT
+        available = self.root.winfo_screenheight() - fixed - 96
+        n = min(4, rows, max(1, available // row_height))
+        self.popup_size = (self.WIDTH, fixed + n * row_height)
+        self.grid_host.configure(height=n * row_height)
         host = self.grid_host
         scroll = None
         if rows > n:
@@ -557,9 +563,9 @@ class App:
         self.paint_buttons()
 
     def _fit_window_geometry(self):
+        width, height = self.popup_size
+        self.root.geometry(f'{width}x{height}')
         self.root.update_idletasks()
-        self.popup_size = (474, self.root.winfo_reqheight())
-        self.root.geometry(f'474x{self.popup_size[1]}')
 
     def refresh_usb_indicator(self, *_):
         message = self.device_message.get()
@@ -586,10 +592,8 @@ class App:
     def paint_buttons(self):
         for sid, btn in self.buttons:
             btn.set_state('active', sid == self.active_status_id)
-        name = self.state
-        self.current_label.configure(
-            text='目前狀態   ·   ' + (name if len(name) <= 15 else name[:14] + '…')
-        )
+        font = ui.Font(self.root, family=ui.FONT, size=-17, weight='bold')
+        self.current_label.configure(text=ui.fit_label(self.current_label, self.state, 190, font))
 
     def select(self, status_id_or_name: str):
         target = next(
@@ -814,7 +818,7 @@ class App:
         now = datetime.now()
         clock_key = now.strftime(CLOCK_FORMAT)
         if getattr(self, '_last_clock', None) != clock_key:
-            self.clock.configure(text=now.strftime('%m / %d     %H:%M:%S'))
+            self._update_time(now)
             self._last_clock = clock_key
         render_key = (active_entry['id'], display_text, active_entry.get('image_file'))
         image_key = (render_key, self.engine._cache_key, clock_key)

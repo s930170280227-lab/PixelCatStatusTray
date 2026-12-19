@@ -94,20 +94,8 @@ def run(capture=None):
             print('PASS native dropdown, JSON theme, invalid file handling')
             if capture:
                 capture(root, 'settings')
-            for theme, mode in [
-                ('nvidia', 'compact'),
-                ('nvidia', 'images'),
-                ('amd', 'compact'),
-                ('amd', 'images'),
-                ('samsung', 'compact'),
-                ('samsung', 'images'),
-                ('wilds', 'compact'),
-                ('wilds', 'images'),
-                ('classic', 'compact'),
-                ('glass', 'compact'),
-                ('classic', 'images'),
-                ('glass', 'images'),
-            ]:
+            sizes = {}
+            for theme, mode in [(t, m) for t in c.skins for m in ('compact', 'images')]:
                 c.theme_box.current(list(c.skins).index(theme))
                 c.theme_box.event_generate('<<ComboboxSelected>>')
                 pump()
@@ -119,14 +107,23 @@ def run(capture=None):
                 assert isinstance(c.buttons[0][1], app.ui.StatusTile) == (mode == 'images')
                 c.buttons[0][1].invoke()
                 pump()
-                if capture and theme in ('nvidia', 'amd', 'samsung', 'wilds'):
+                for opened in (False, True):
+                    c.settings_btn.invoke()
+                    pump(0.09)
+                    assert c.settings_open == opened
+                    size = (root.winfo_width(), root.winfo_height())
+                    assert size == c.popup_size == sizes.setdefault((mode, opened), size)
+                    assert c.buttons[0][1].winfo_width() > 90
+                    if not opened and capture:
+                        capture(root, theme + '_' + mode + '_home')
+                if capture and theme in ('nvidia', 'amd', 'samsung', 'samsung_dark', 'wilds'):
                     capture(root, theme + '_' + mode)
                 if capture and theme == 'classic' and mode == 'compact':
                     capture(root, 'classic')
             c.settings_btn.invoke()
             pump()
             assert not c.settings_open
-            print('PASS twelve combinations and settings persistence')
+            print('PASS fixed sizes and settings persistence', len(c.skins), sizes)
             for sid, btn in c.buttons[:4]:
                 btn.focus_force()
                 btn.event_generate('<Enter>')
@@ -156,7 +153,7 @@ def run(capture=None):
             other.destroy()
             for x, y in [(-5, 0), (-1900, 1000)]:
                 a, b = popup.placement((x, y), c.popup_size, (-1920, 0, 0, 1040))
-                assert -1920 <= a <= -474 and 0 <= b <= 1040 - c.popup_size[1]
+                assert -1920 <= a <= -c.popup_size[0] and 0 <= b <= 1040 - c.popup_size[1]
             for msg in ('正在連接 AUTO', 'COM5 已連線', 'USB 連線失敗'):
                 c.device_message.set(msg)
                 assert c.usb_text.get() != 'USB 未連線'

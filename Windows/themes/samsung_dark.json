@@ -1,0 +1,21 @@
+{
+  "name": "SAMSUNG 深色",
+  "base": "glass",
+  "ornament": "oneui",
+  "radius": 18,
+  "opacity": 1,
+  "background": "#0B0C10",
+  "panel": "#202127",
+  "border": "#383B43",
+  "text": "#F4F6FF",
+  "muted": "#B3B8C8",
+  "accent": "#99BFFF",
+  "secondary": "#5674B8",
+  "ink": "#FFFFFF",
+  "button": "#26272E",
+  "button_end": "#23242A",
+  "gradient_start": "#2467DF",
+  "gradient_end": "#1C55C4",
+  "selected": "#2364DC",
+  "selected_end": "#1B52BF"
+}
