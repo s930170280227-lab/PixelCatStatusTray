@@ -4,6 +4,10 @@ A lightweight, portable Windows desktop application for displaying your personal
 
 輕量化、可攜式 Windows 桌面狀態管理工具，透過 3.5 吋 USB 副螢幕顯示目前的工作與生活狀態。
 
+> Want the controls visible at startup? [PixelCatStatus](https://github.com/s930170280227-lab/PixelCatStatus) opens a desktop window with all your status buttons.
+>
+> 想一啟動就看到狀態按鈕？試試 [PixelCatStatus 視窗版](https://github.com/s930170280227-lab/PixelCatStatus)，開啟程式就能直接在桌面視窗切換狀態。
+
 ![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D4)
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB)
