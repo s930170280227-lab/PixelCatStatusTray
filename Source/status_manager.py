@@ -194,6 +194,8 @@ class StatusManagerDialog(tk.Toplevel):
                 font=(ui.FONT, -15),
             )
             entry.pack(fill='x')
+            if ui.STYLE['ornament'] in ('frosted', 'oneui_dark'):
+                entry.configure(selectbackground=ui.AQUA, selectforeground=ui.INK)
             entry.bind('<FocusIn>', lambda e, f=field: f.configure(highlightbackground=ui.AQUA))
             entry.bind('<FocusOut>', lambda e, f=field: f.configure(highlightbackground=ui.BORDER))
             if i:

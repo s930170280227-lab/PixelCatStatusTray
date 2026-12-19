@@ -267,7 +267,7 @@ class ConfigStore:
             active_id = next((s['id'] for s in statuses if s['name'] == old_name), statuses[0]['id'])
         return {
             'active_status_id': active_id,
-            'theme': raw['theme'] if isinstance(raw.get('theme'), str) and raw['theme'] else 'glass',
+            'theme': raw['theme'] if isinstance(raw.get('theme'), str) and raw['theme'] else 'soft',
             'display_mode': 'compact' if raw.get('display_mode') == 'compact' else 'images',
             'status': next(s['name'] for s in statuses if s['id'] == active_id),
             'stable_background': bool(raw.get('stable_background', True)),

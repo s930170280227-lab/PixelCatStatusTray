@@ -1,0 +1,21 @@
+{
+  "name": "ROG",
+  "base": "glass",
+  "ornament": "rog",
+  "radius": 6,
+  "opacity": 1,
+  "background": "#11101B",
+  "panel": "#211F30",
+  "border": "#3D354F",
+  "text": "#F5F2FC",
+  "muted": "#BCB6D2",
+  "accent": "#FF6589",
+  "secondary": "#A48CFF",
+  "ink": "#FFF5FC",
+  "button": "#292537",
+  "button_end": "#201D2D",
+  "gradient_start": "#CC164D",
+  "gradient_end": "#8523A8",
+  "selected": "#49233F",
+  "selected_end": "#342440"
+}

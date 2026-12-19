@@ -10,9 +10,9 @@ A lightweight, portable Windows application for switching statuses from the syst
 
 **[下載 ZIP · Download](https://github.com/s930170280227-lab/PixelCatStatusTray/archive/refs/heads/main.zip)** · [繁體中文](#繁體中文) · [English](#english) · [自訂造型](#自訂造型) · [Custom themes](#custom-themes) · [Source](Source/) · [Ko-fi](https://ko-fi.com/cyu194)
 
-| 玻璃 · Image buttons | SAMSUNG 深色 · Text buttons & settings |
+| 柔光 Soft UI · Image buttons | SAMSUNG 深色 · Text buttons & settings |
 | :---: | :---: |
-| ![玻璃造型的九個圖片按鈕](.github/glass.png) | ![三星深色造型的文字按鈕與設定](.github/samsung-dark.png) |
+| ![柔光造型的九個圖片按鈕](.github/soft.png) | ![三星深色造型的文字按鈕與設定](.github/samsung-dark.png) |
 
 ## 繁體中文
 
@@ -24,7 +24,7 @@ PixelCatStatus Tray 是一款輕量化桌面狀態管理工具，適用於個人
 
 - 一鍵切換狀態，並即時同步至 USB 副螢幕。
 - 內建九張像素風貓咪狀態圖片。
-- 提供圖片及文字兩種顯示模式，支援九款內建造型及自訂造型。
+- 提供圖片及文字兩種顯示模式，支援十二款內建造型及自訂造型。
 - 支援新增、刪除、重新命名及排序狀態，自訂顯示文字。
 - 支援 PNG、JPG/JPEG 及動態 GIF，可直接由 Windows 檔案總管拖曳匯入。
 - 即時圖片預覽及自動等比例縮放。
@@ -54,23 +54,25 @@ PixelCatStatus Tray 是一款輕量化桌面狀態管理工具，適用於個人
 | 連續切換狀態 | 點選狀態後面板會保持開啟。按 Esc 或點面板外即可收起。 |
 | 預覽動畫 | 在「設定 → 顯示模式」選「圖片」，滑鼠移到 GIF 上即可播放，點一下才切換。選「文字」可縮小面板。 |
 | 自訂狀態 | 開啟「管理狀態」，新增、改名、排序或修改顯示文字。可拖入 PNG、JPG、JPEG、GIF，確認預覽後按「儲存並套用」。 |
-| 檢查連線 | 點上方 USB 連線狀態查看詳細資訊，或按「連接 USB」重試。 |
-| 開機啟動或離開 | 在「設定」切換開機自動啟動（限 EXE），或按「結束程式」。 |
+| 檢查連線 | 已連線時只顯示狀態。未連線或連線異常時，可點上方 USB 狀態查看詳情，或按「連接 USB」重試。 |
+| 開機啟動或離開 | 在「設定 → 開機自動啟動」選擇「關閉」或「開啟」（限 EXE）。打勾的選項為目前設定。如需離開，請點選首頁右下角的「結束程式」。 |
 
 **更新舊版**　先結束程式，備份 `settings.json`、`status_images/` 和 `themes/`。換上新版 EXE 和隨附造型，保留自己的設定、圖片和自訂造型。兩個版本共用同一個開機啟動項目，請一次只執行一版。
 
 ### 自訂造型
 
-在「設定 → 介面造型」可選擇玻璃、經典、櫻花、海洋、魔物獵人 荒野、NVIDIA、AMD、SAMSUNG 或 SAMSUNG 深色。程式會自動儲存造型及顯示模式。切換造型時，面板尺寸及按鈕位置維持不變，也不影響 USB 副螢幕的顯示內容。
+在「設定 → 介面造型」可選擇柔光 Soft UI、柔光 靛藍、暮色 Lofi、暮窗 Nix、經典、櫻花、魔物獵人 荒野、NVIDIA、AMD、ROG、SAMSUNG 或 SAMSUNG 深色。程式會自動儲存造型及顯示模式。切換造型時，面板尺寸及按鈕位置維持不變，也不影響 USB 副螢幕的顯示內容。
 
-[九款內建造型](Windows/themes/) 皆可編輯。品牌及遊戲造型為非官方設計。
+暮窗 Nix 裡有隻看晚霞的黑貓。把滑鼠移到上方的紫色小臉，就能看到目前狀態。柔光 Soft UI 以浮雕光影呈現按鈕的按壓及回彈效果。暮色 Lofi 以城市夜景作為面板背景，搭配半透明按鈕。SAMSUNG 深色採用深灰色圓角卡片及淺藍色選取按鈕，無須啟用 Windows 透明效果。
 
-**用海洋造型做出自己的配色**
+[十二款內建造型](Windows/themes/) 皆可編輯。品牌及遊戲造型為非官方設計。
 
-1. 在系統匣的貓咪圖示按右鍵，開啟 **設定 → 介面造型**，選「海洋 Ocean」就能直接試用。
-2. 點 **資料夾**，在同一個資料夾裡複製 [ocean.json](Windows/themes/ocean.json)，將副本改名為 `lagoon.json`。執行 EXE 時使用 `Windows/themes/`，執行 Python 時使用 `Source/themes/`。
-3. 用記事本開啟副本，把 `name` 改成「潟湖」，把 `accent` 改成暖黃色 `#FFCE78`，以 UTF-8 儲存。
-4. 回到設定按 **重載**，從 **介面造型** 選「潟湖」。之後修改同一款造型時，保留檔名，儲存後再按「重載」即可。
+**用櫻花造型做出自己的配色**
+
+1. 在系統匣的貓咪圖示按右鍵，開啟 **設定 → 介面造型**，選「櫻花」就能直接試用。
+2. 點 **資料夾**，在同一個資料夾裡複製 [sakura.json](Windows/themes/sakura.json)，將副本改名為 `peach.json`。執行 EXE 時使用 `Windows/themes/`，執行 Python 時使用 `Source/themes/`。
+3. 用記事本開啟副本，把 `name` 改成「蜜桃」，把 `accent` 改成蜜桃色 `#FFB48C`，以 UTF-8 儲存。
+4. 回到設定按 **重載**，從 **介面造型** 選「蜜桃」。之後修改同一款造型時，保留檔名，儲存後再按「重載」即可。
 
 只有 `name` 必填，其他欄位可以省略，程式會沿用基底的預設值。
 
@@ -83,9 +85,9 @@ PixelCatStatus Tray 是一款輕量化桌面狀態管理工具，適用於個人
 | `button`、`button_end`、`selected`、`selected_end` | 一般和選取狀態的按鈕配色，漸層終點用於玻璃基底 |
 | `gradient_start`、`gradient_end` | 玻璃基底的主要按鈕漸層起點與終點 |
 | `radius`、`opacity` | 玻璃圓角半徑為 0–18 的整數，面板不透明度為 0.8–1 |
-| `ornament` | `none` 無裝飾、`wilds` 黃銅角飾、`circuit` 側邊線、`slash` 底線、`orbit` 星點、`oneui` 圓角 |
+| `ornament` | `none` 無裝飾、`wilds` 黃銅角飾、`circuit` 側邊線、`slash` 底線、`orbit` 星點、`oneui` 圓角、`oneui_dark` 深色圓角、`rog` 切角、`frosted` 霧面、`soft` 浮雕、`lofi` 暮色、`island` 暮窗 |
 
-**重載後找不到造型？** 先確認檔名沒有變成 `lagoon.json.txt`，再檢查名稱是否重複、欄位是否拼錯、最後一行是否多了逗號。顏色請用 `#RRGGBB`，每份檔案最多 32 KiB。若 `glass.json` 或 `classic.json` 遺失或格式有誤，程式會使用內建配色。
+**重載後找不到造型？** 先確認檔名沒有變成 `peach.json.txt`，再檢查名稱是否重複、欄位是否拼錯、最後一行是否多了逗號。顏色請用 `#RRGGBB`，每份檔案最多 32 KiB。若 `classic.json` 遺失或格式有誤，程式會使用內建配色。
 
 ### 檔案與備份
 
@@ -138,7 +140,7 @@ PixelCatStatus Tray lets you switch statuses from the Windows system tray and di
 
 - One-click status switching and USB screen synchronization.
 - Nine built-in pixel-art cat illustrations.
-- Image and text buttons, nine bundled themes and support for custom themes.
+- Image and text buttons, twelve bundled themes and support for custom themes.
 - Add, delete, rename, reorder, and customize statuses and display text.
 - Import PNG, JPG/JPEG, and animated GIF files, including drag-and-drop from Windows Explorer.
 - Live image preview and automatic aspect-ratio-preserving scaling.
@@ -170,8 +172,8 @@ Hover over the cat icon in the Windows notification area to view the current sta
 | Switch statuses | Click as many statuses as you like. Press Esc or click outside to dismiss the panel. |
 | Preview GIFs | In **設定 → 顯示模式**, choose **圖片** for image buttons. Hover to play a GIF and click to select it. Choose **文字** for a smaller text panel. |
 | Edit statuses | Open **管理狀態** to add, rename, reorder or edit labels. Drag in PNG, JPG, JPEG or GIF files, check the preview and click **儲存並套用** to save. |
-| Check the display | Click the USB indicator for details or **連接 USB** to reconnect. |
-| Startup and exit | Open **設定** to toggle **開機自動啟動** (EXE only) or quit with **結束程式**. |
+| Check the display | The USB indicator is read-only when connected. If disconnected, click it for details or use **連接 USB** to reconnect. |
+| Startup and exit | Under **設定 → 開機自動啟動**, select **關閉** (Off) or **開啟** (On). The check mark shows the current setting (EXE only). Select **結束程式** at the bottom right of the main panel to quit. |
 
 **Upgrading** — Quit the app and back up `settings.json`, `status_images/` and `themes/`. Replace the EXE and bundled themes while keeping your settings, artwork and custom themes. Run one edition at a time because both share the Windows startup entry.
 
@@ -179,14 +181,16 @@ Hover over the cat icon in the Windows notification area to view the current sta
 
 Use **設定 → 介面造型** to change themes. The app remembers your theme and display mode.
 
-The [nine bundled themes](Windows/themes/) are Glass, Classic, Sakura, Ocean, Wilds, NVIDIA, AMD, SAMSUNG and SAMSUNG 深色 (dark). Changing themes preserves the panel size and button positions. The game and brand themes are unofficial. Themes change the desktop interface only. Your USB display keeps its own artwork and labels.
+The [twelve bundled themes](Windows/themes/) are Soft UI, Soft Indigo (柔光 靛藍), Lofi, Nix, Classic, Sakura, Wilds, NVIDIA, AMD, ROG, SAMSUNG and SAMSUNG 深色 (dark). Changing themes preserves the panel size and button positions. The game and brand themes are unofficial. Themes change the desktop interface only. Your USB display keeps its own artwork and labels.
 
-**Create a theme from Ocean**
+Nix features a cat watching the sunset. Hover over the purple face to see the current status. Soft UI uses raised buttons that depress and spring back. Lofi layers translucent controls over a city at dusk. SAMSUNG 深色 uses charcoal cards and a light blue selection color. It works independently of Windows transparency settings.
 
-1. Right-click the tray icon and open **設定 → 介面造型**. Select **海洋 Ocean** to try the bundled theme.
-2. Click **資料夾** to open the active folder (`Windows/themes/` for the EXE or `Source/themes/` for Python). Copy [ocean.json](Windows/themes/ocean.json) to `lagoon.json` in that folder.
-3. Edit the copy in a text editor. Change `name` to `Lagoon` and `accent` to `#FFCE78`. Save as UTF-8.
-4. Click **重載** (Reload), then select **Lagoon**. Reload again after any edits. Keep the filename stable so the app remembers your selection.
+**Create a theme from Sakura**
+
+1. Right-click the tray icon and open **設定 → 介面造型**. Select **櫻花** to try the bundled theme.
+2. Click **資料夾** to open the active folder (`Windows/themes/` for the EXE or `Source/themes/` for Python). Copy [sakura.json](Windows/themes/sakura.json) to `peach.json` in that folder.
+3. Edit the copy in a text editor. Change `name` to `Peach` and `accent` to `#FFB48C`. Save as UTF-8.
+4. Click **重載** (Reload), then select **Peach**. Reload again after any edits. Keep the filename stable so the app remembers your selection.
 
 Only `name` is required. Omitted fields inherit defaults from the chosen base.
 
@@ -199,9 +203,9 @@ Only `name` is required. Omitted fields inherit defaults from the chosen base.
 | `button`, `button_end`, `selected`, `selected_end` | Normal and selected button colors. Gradient endpoints apply to Glass. |
 | `gradient_start`, `gradient_end` | Primary button gradient in Glass |
 | `radius`, `opacity` | Glass corner radius from 0 to 18 (integer) and panel opacity from 0.8 to 1 |
-| `ornament` | `none`, `wilds` (brass), `circuit`, `slash`, `orbit` or `oneui` |
+| `ornament` | `none`, `wilds` (brass), `circuit`, `slash`, `orbit`, `oneui`, `oneui_dark`, `rog`, `frosted`, `soft`, `lofi` or `island` |
 
-**Theme missing?** Check for a hidden `.txt` extension, duplicate names, unknown keys or a trailing comma. Use `#RRGGBB` colors and keep each file at or below 32 KiB. The app falls back to built-in defaults if `glass.json` or `classic.json` is missing or invalid.
+**Theme missing?** Check for a hidden `.txt` extension, duplicate names, unknown keys or a trailing comma. Use `#RRGGBB` colors and keep each file at or below 32 KiB. The app falls back to built-in defaults if `classic.json` is missing or invalid.
 
 ### Files and backups
 
@@ -263,6 +267,8 @@ PixelCatStatusTray/
 │   ├── test_tray.py            # Windows regression suite / 回歸測試
 │   ├── themes.py               # JSON theme loader / 造型讀取
 │   ├── themes/
+│   ├── marks/                  # Theme logos / 造型圖示
+│   ├── materials.py            # Relief and skyline rendering / 浮雕及夜景繪製
 │   ├── ui.py                   # Shared UI components / 共用介面元件
 │   ├── popup.py                # Popup placement / 彈出面板定位
 │   ├── config_store.py         # Settings and image management / 設定與圖片管理
@@ -289,6 +295,10 @@ PixelCatStatus is licensed under the GNU General Public License v3.0 or later (G
 PixelCatStatus 採用 GNU General Public License v3.0 或更新版本（GPL-3.0-or-later）授權，完整條款請參閱 [LICENSE](LICENSE)。
 
 ## Acknowledgments / 致謝
+
+NVIDIA, AMD, Samsung and Republic of Gamers icons are from [Simple Icons v14](https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/). All trademarks belong to their respective owners. The themes are unofficial.
+
+品牌圖示取自 [Simple Icons](https://simpleicons.org/)，商標均屬各品牌所有。
 
 This project incorporates USB display communication code from [turing-smart-screen-python](https://github.com/mathoudebine/turing-smart-screen-python/) by Matthieu Houdebine (mathoudebine), licensed under GPL-3.0-or-later. Original copyright and license notices are retained in `Source/library/`; see [library/LICENSE](Source/library/LICENSE).
 

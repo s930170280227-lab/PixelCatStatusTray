@@ -1,0 +1,21 @@
+{
+  "name": "暮色 Lofi",
+  "base": "glass",
+  "ornament": "lofi",
+  "radius": 14,
+  "opacity": 1,
+  "background": "#191D32",
+  "panel": "#282A43",
+  "border": "#43425C",
+  "text": "#FFF4EE",
+  "muted": "#DED7E5",
+  "accent": "#FFD8AE",
+  "secondary": "#C2A2CA",
+  "ink": "#25233A",
+  "button": "#292B43",
+  "button_end": "#1F223A",
+  "gradient_start": "#F3C6A8",
+  "gradient_end": "#D8A5A6",
+  "selected": "#724E60",
+  "selected_end": "#463D59"
+}

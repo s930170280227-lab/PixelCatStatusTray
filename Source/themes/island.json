@@ -1,0 +1,21 @@
+{
+  "name": "暮窗 Nix",
+  "ornament": "island",
+  "base": "glass",
+  "radius": 14,
+  "opacity": 1,
+  "background": "#080B18",
+  "panel": "#151524",
+  "border": "#383449",
+  "text": "#FFF7F2",
+  "muted": "#C8C8DF",
+  "accent": "#C2B6FF",
+  "secondary": "#FF9979",
+  "ink": "#10102A",
+  "button": "#191F38",
+  "button_end": "#211E33",
+  "gradient_start": "#C6B6FF",
+  "gradient_end": "#FFB08D",
+  "selected": "#463C72",
+  "selected_end": "#713F4D"
+}

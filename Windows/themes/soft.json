@@ -1,0 +1,21 @@
+{
+  "name": "柔光 Soft UI",
+  "base": "glass",
+  "ornament": "soft",
+  "radius": 14,
+  "opacity": 1,
+  "background": "#E5EAF0",
+  "panel": "#E8EDF3",
+  "border": "#B8C5D1",
+  "text": "#34445B",
+  "muted": "#57697D",
+  "accent": "#236778",
+  "secondary": "#8AB6BF",
+  "ink": "#F6FFFF",
+  "button": "#ECF1F6",
+  "button_end": "#E2E8EF",
+  "gradient_start": "#528993",
+  "gradient_end": "#396F7B",
+  "selected": "#C8DEE3",
+  "selected_end": "#D7EAEC"
+}

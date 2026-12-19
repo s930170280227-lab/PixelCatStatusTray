@@ -59,7 +59,20 @@ def parse(raw):
     theme = {**BUILTINS[base], **raw, 'name': name.strip()}
     for key, val in theme.items():
         if key == 'ornament':
-            if val not in ('none', 'wilds', 'circuit', 'slash', 'orbit', 'oneui'):
+            if val not in (
+                'none',
+                'wilds',
+                'circuit',
+                'slash',
+                'orbit',
+                'oneui',
+                'oneui_dark',
+                'rog',
+                'frosted',
+                'soft',
+                'lofi',
+                'island',
+            ):
                 raise ValueError(key)
             continue
         if key in ('base', 'name'):
@@ -80,7 +93,8 @@ def parse(raw):
 
 
 def load(folder: Path):
-    skins = dict(BUILTINS)
+    # Keep glass as a legacy JSON base, never as a selectable built-in.
+    skins = {'classic': CLASSIC}
     errors = []
     try:
         files = sorted(folder.glob('*.json'))
@@ -90,6 +104,8 @@ def load(folder: Path):
     for file in files:
         try:
             key = file.stem.casefold()
+            if key == 'glass':
+                continue
             if key in seen or file.stat().st_size > 32768:
                 raise ValueError('filename')
             skin = parse(json.loads(file.read_text(encoding='utf-8-sig')))

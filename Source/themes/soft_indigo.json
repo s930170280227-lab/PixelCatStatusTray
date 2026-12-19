@@ -1,0 +1,21 @@
+{
+  "name": "柔光 靛藍",
+  "base": "glass",
+  "ornament": "soft",
+  "radius": 14,
+  "opacity": 1,
+  "background": "#303563",
+  "panel": "#343A6B",
+  "border": "#535E99",
+  "text": "#F0F2FF",
+  "muted": "#C5CCF1",
+  "accent": "#A6DDFF",
+  "secondary": "#9399EF",
+  "ink": "#172042",
+  "button": "#3B4279",
+  "button_end": "#303663",
+  "gradient_start": "#B5C7FF",
+  "gradient_end": "#90ADF6",
+  "selected": "#1D244C",
+  "selected_end": "#262D58"
+}

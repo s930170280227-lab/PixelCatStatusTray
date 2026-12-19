@@ -8,6 +8,7 @@ from tkinter.font import Font
 from PIL import Image, ImageTk, ImageDraw, ImageOps, ImageColor, ImageFilter
 
 import themes
+import materials
 
 FONT = 'Microsoft JhengHei UI'
 STYLE = themes.GLASS
@@ -56,6 +57,35 @@ def surface(w, h, bg, a, b, line, r):
     shape = mask(w - 4, h - 6, r)
     if a == b == line == bg:
         return img
+    if STYLE['ornament'] == 'soft':
+        return materials.relief((w, h), bg, gradient(w, h, a, b), r, 0, False)
+    if STYLE['ornament'] == 'frosted':
+        # A fine rim catches the light without adding a drop shadow.
+        r = min(23, (h - 6) // 2, (w - 4) // 2)
+        inset = 2 if line == TEXT else 1
+        rim = line if line == TEXT else blend(a, line, 0.72)
+        img.paste(gradient(w - 4, h - 6, blend(rim, TEXT, 0.09), rim), (2, 1), mask(w - 4, h - 6, r))
+        iw, ih = w - 4 - 2 * inset, h - 6 - 2 * inset
+        img.paste(gradient(iw, ih, a, b), (2 + inset, 1 + inset), mask(iw, ih, r - inset))
+        return img
+    if STYLE['ornament'] == 'oneui_dark':
+        radius = min(22, (h - 6) // 2, (w - 4) // 2)
+        img.paste(gradient(w - 4, h - 6, a, b), (2, 1), mask(w - 4, h - 6, radius))
+        if line == TEXT:
+            ImageDraw.Draw(img).rounded_rectangle((2, 1, w - 3, h - 6), radius, outline=TEXT)
+        return img
+    if STYLE['ornament'] == 'rog':
+        # One clipped corner, with the color edge reserved for selection.
+        cut = min(9, (h - 6) // 3)
+        plate = gradient(w - 4, h - 6, a, b)
+        clip = shape.copy()
+        ImageDraw.Draw(clip).polygon([(w - 5 - cut, 0), (w - 5, 0), (w - 5, cut)], fill=0)
+        img.paste(plate, (2, 1), clip)
+        if line == TEXT:
+            ImageDraw.Draw(img).rounded_rectangle((2, 1, w - 3, h - 6), r, outline=TEXT)
+        elif line.lower() != BORDER.lower() and a.lower() != STYLE['gradient_start'].lower():
+            ImageDraw.Draw(img).line((8, h - 7, w - 10, h - 7), fill=line, width=2)
+        return img
     if STYLE['ornament'] == 'oneui':
         r = min(22, (h - 6) // 2, (w - 4) // 2)
         edge = mask(w - 4, h - 6, r)
@@ -91,7 +121,7 @@ def surface(w, h, bg, a, b, line, r):
         img.paste(gradient(w - 4, h - 6, a, b), (2, 1), shape)
         if line == TEXT:
             ImageDraw.Draw(img).rounded_rectangle((2, 1, w - 3, h - 6), r, outline=TEXT, width=2)
-        elif line != BORDER and a.lower() != STYLE['gradient_start'].lower():
+        elif line.lower() != BORDER.lower() and a.lower() != STYLE['gradient_start'].lower():
             pen = ImageDraw.Draw(img)
             if STYLE['ornament'] == 'circuit':
                 pen.rectangle((2, 2, 4, h - 7), fill=line)
@@ -111,7 +141,7 @@ def surface(w, h, bg, a, b, line, r):
 
 
 def divider(parent):
-    if STYLE['ornament'] == 'oneui':
+    if STYLE['ornament'] in ('oneui', 'frosted', 'oneui_dark'):
         return tk.Frame(parent, bg=BG, height=1)
     if STYLE['ornament'] == 'none':
         return tk.Frame(parent, bg=BORDER, height=1)
@@ -192,6 +222,10 @@ def fade(window, target=0.98):
     if getattr(window, 'fade_job', None):
         window.after_cancel(window.fade_job)
         window.fade_job = None
+    # Paint dark panels opaquely, without a layered-window fade or native acrylic.
+    if STYLE['ornament'] in ('frosted', 'oneui_dark'):
+        window.attributes('-alpha', 1.0)
+        return
     if not ANIMATE:
         window.attributes('-alpha', target)
         return
@@ -219,21 +253,59 @@ def chrome(window):
         pass
 
 
+def theme_picker_style(root, style):
+    if STYLE['ornament'] not in ('frosted', 'oneui', 'oneui_dark', 'soft', 'lofi', 'island'):
+        return 'Skin.TCombobox'
+    # Stretch only the middle of the capsule. Keep Tk's native field and arrow bindings.
+    shell = Image.new('RGB', (60, 30), BG)
+    shell.paste(BORDER, (0, 0), mask(60, 30, 15))
+    shell.paste(PANEL, (1, 1), mask(58, 28, 14))
+    arrow = Image.new('RGB', (48, 48), PANEL)
+    ImageDraw.Draw(arrow).line([(9, 18), (24, 32), (39, 18)], fill=AQUA, width=5)
+    arrow = arrow.resize((14, 14), Image.Resampling.LANCZOS)
+    if STYLE['ornament'] == 'soft':
+        shell = materials.relief((60, 30), BG, Image.new('RGB', (60, 30), PANEL), 12, 1, False)
+    if not hasattr(root, 'picker_images'):
+        root.picker_images = [ImageTk.PhotoImage(x, master=root) for x in (shell, arrow)]
+        style.element_create('Frost.field', 'image', root.picker_images[0], border=15, padding=(12, 4))
+        style.element_create('Frost.downarrow', 'image', root.picker_images[1])
+    else:
+        root.picker_images[0].paste(shell)
+        root.picker_images[1].paste(arrow)
+    style.layout(
+        'Frost.TCombobox',
+        [
+            (
+                'Frost.field',
+                {
+                    'sticky': 'nswe',
+                    'children': [
+                        ('Frost.downarrow', {'side': 'right', 'sticky': 'e'}),
+                        ('Combobox.textarea', {'sticky': 'nswe'}),
+                    ],
+                },
+            )
+        ],
+    )
+    return 'Frost.TCombobox'
+
+
 def setup(root):
+    frost = STYLE['ornament'] in ('frosted', 'oneui', 'oneui_dark', 'soft', 'lofi', 'island')
     style = ttk.Style(root)
     style.theme_use('clam')
     style.configure(
         'Vertical.TScrollbar',
         gripcount=0,
         arrowsize=10,
-        background='#455174',
+        background=BORDER if frost else '#455174',
         troughcolor=PANEL,
         arrowcolor=MUTED,
         bordercolor=PANEL,
         lightcolor=PANEL,
         darkcolor=PANEL,
     )
-    style.map('Vertical.TScrollbar', background=[('active', '#657499')])
+    style.map('Vertical.TScrollbar', background=[('active', LILAC if frost else '#657499')])
     style.configure(
         'Treeview',
         rowheight=42,
@@ -248,16 +320,28 @@ def setup(root):
     style.map(
         'Treeview',
         background=[('selected', STYLE['selected'] if not CLASSIC else '#304957')],
-        foreground=[('selected', INK if STYLE['ornament'] == 'oneui' else AQUA)],
+        foreground=[
+            ('selected', INK if STYLE['ornament'] in ('oneui', 'frosted', 'oneui_dark') else AQUA)
+        ],
     )
     # Keep native checkbutton semantics, keyboard navigation and variable traces.
     icons = []
     for active in (False, True):
         img = Image.new('RGBA', (90, 54))
         pen = ImageDraw.Draw(img)
-        pen.rounded_rectangle((0, 0, 89, 53), 26, fill=AQUA if active else '#505b7b')
+        pen.rounded_rectangle(
+            (0, 0, 89, 53), 26, fill=AQUA if active else (BORDER if frost else '#505b7b')
+        )
         x = 43 if active else 8
         pen.ellipse((x, 8, x + 37, 45), fill=INK if active else TEXT)
+        if STYLE['ornament'] == 'soft':
+            img = materials.relief(
+                (90, 54), PANEL, Image.new('RGB', (90, 54), AQUA if active else BG), 23, 1, False
+            )
+            x = 46 if active else 9
+            pen = ImageDraw.Draw(img)
+            pen.ellipse((x + 2, 11, x + 37, 46), fill='#97A6B2')
+            pen.ellipse((x, 9, x + 35, 44), fill='#F8FBFF')
         icons.append(ImageTk.PhotoImage(img.resize((30, 18), Image.Resampling.LANCZOS), master=root))
     if hasattr(root, 'switch_icons'):
         for old, new in zip(root.switch_icons, icons):
@@ -292,7 +376,7 @@ def setup(root):
         background=[('active', PANEL)],
         foreground=[('active', TEXT)],
         indicatorbackground=[
-            ('selected', INK if STYLE['ornament'] == 'oneui' else AQUA),
+            ('selected', INK if STYLE['ornament'] in ('oneui', 'frosted', 'oneui_dark') else AQUA),
             ('!selected', BG),
         ],
     )
@@ -307,7 +391,11 @@ def label(parent, text='', size=14, color=None, bold=False, **kw):
         bd=0,
         padx=0,
         pady=0,
-        font=(FONT, -size, 'bold' if bold else 'normal'),
+        font=(
+            'Segoe UI Variable Display' if STYLE['ornament'] in ('lofi', 'island') else FONT,
+            -size,
+            'bold' if bold else 'normal',
+        ),
         **kw
     )
 
@@ -329,6 +417,95 @@ class Card(tk.Canvas):
         self.itemconfigure(self.layer, image=self.img)
 
 
+def clear_scene(root):
+    if hasattr(root, 'sky_layer'):
+        root.sky_layer.destroy()
+        del root.sky_layer
+    root.sky = None
+
+
+def paint_scene(root, w, h, settings):
+    # Tk frames are opaque. Give each one its matching slice of a single panorama.
+    root.sky = (
+        materials.horizon(w, h, settings)
+        if STYLE['ornament'] == 'island'
+        else materials.dusk(w, h, settings)
+    )
+
+    def place(parent):
+        if parent.winfo_name() == 'toolbar':
+            return
+        if isinstance(parent, tk.Frame) or parent is root:
+            if not hasattr(parent, 'sky_layer') or not parent.sky_layer.winfo_exists():
+                layer = parent.sky_layer = tk.Label(parent, bd=0, padx=0, pady=0)
+                layer.place(x=0, y=0, relwidth=1, relheight=1)
+                layer.lower()
+            layer = parent.sky_layer
+            x = parent.winfo_rootx() - root.winfo_rootx()
+            y = parent.winfo_rooty() - root.winfo_rooty()
+            rect = (x, y, x + parent.winfo_width(), y + parent.winfo_height())
+            layer.photo = ImageTk.PhotoImage(root.sky[0].crop(rect), master=layer)
+            layer.configure(image=layer.photo)
+            for child in parent.winfo_children():
+                if child is not layer and child.winfo_manager() in ('pack', 'grid'):
+                    place(child)
+        elif isinstance(parent, Button):
+            parent.draw()
+        elif isinstance(parent, tk.Canvas):
+            for child in parent.winfo_children():
+                place(child)
+        elif isinstance(parent, tk.Label) and (
+            hasattr(parent, 'scene_bg') or not str(parent.cget('image'))
+        ):
+            x = parent.winfo_rootx() - root.winfo_rootx()
+            y = parent.winfo_rooty() - root.winfo_rooty()
+            box = (x, y, x + parent.winfo_width(), y + parent.winfo_height())
+            parent.scene_bg = ImageTk.PhotoImage(root.sky[0].crop(box), master=parent)
+            parent.configure(image=parent.scene_bg, compound='center')
+
+    place(root)
+
+
+def panel_face(widget, w, h, a, b, edge):
+    bg = widget['bg']
+    kind = STYLE['ornament']
+    if kind == 'soft':
+        depth = max(widget.travel, widget.selection * 0.92)
+        return materials.relief((w, h), bg, gradient(w, h, a, b), STYLE['radius'], depth, widget.focused)
+    root = widget.winfo_toplevel()
+    if kind in ('lofi', 'island') and getattr(root, 'sky', None):
+        x = widget.winfo_rootx() - root.winfo_rootx()
+        y = widget.winfo_rooty() - root.winfo_rooty()
+        rect = (x, y, x + w, y + h)
+        img = root.sky[0].crop(rect)
+        behind = root.sky[1].crop(rect)
+        weight = 0.91 if widget.kind == 'primary' else 0.69 + 0.16 * widget.selection
+        plate = Image.blend(behind, gradient(w, h, a, b), weight)
+        r = min(14, h // 2 - 3)
+        img.paste(plate.crop((3, 3, w - 3, h - 3)), (3, 3), mask(w - 6, h - 6, r))
+        if kind == 'island':
+            rim = gradient(w, h, AQUA, LILAC)
+            border = Image.new('L', (w, h))
+            border.paste(mask(w - 6, h - 6, r), (3, 3))
+            border.paste(0, (4, 4), mask(w - 8, h - 8, r - 1))
+            brightness = 0.13 + 0.72 * widget.selection + 0.14 * widget.level
+            img.paste(rim, (0, 0), border.point(lambda v: v * brightness))
+        if widget.focused:
+            ImageDraw.Draw(img).rounded_rectangle((3, 3, w - 4, h - 4), r, outline=AQUA)
+        return img
+    img = surface(w, h, bg, a, b, edge, 13)
+    if kind in materials.BRANDS and (widget.etching is not None or widget.kind == 'primary'):
+        primary = widget.kind == 'primary'
+        color = INK if primary else AQUA
+        if not primary and kind in ('oneui', 'oneui_dark'):
+            color = blend(AQUA, INK, widget.selection)
+        radius = min((h - 10) // 2, 21) if kind in ('oneui', 'oneui_dark') else STYLE['radius']
+        return materials.emboss(
+            img, kind, color, widget.etching or 0, radius, widget.level, widget.selection, primary
+        )
+    return img
+
+
 class Button(tk.Canvas):
     def __init__(self, parent, text, command, width=112, height=44, kind='normal', icon=''):
         super().__init__(
@@ -344,11 +521,15 @@ class Button(tk.Canvas):
         self.command = command
         self.text = text
         self.kind = kind
+        self.etching = None
         self.icon = icon
         self.active = self.hover = self.pressed = self.focused = False
         self.level = self.selection = 0.0
+        self.travel = self.velocity = 0.0
         self.job = None
         self.font = Font(self, family=FONT, size=-13 if height <= 42 else -14, weight='bold')
+        if STYLE['ornament'] in ('lofi', 'island'):
+            self.font.configure(family='Segoe UI Variable Display', weight='normal')
         self.bind('<Configure>', lambda e: self.draw())
         self.bind('<Enter>', lambda e: self.set_state('hover', True))
         self.bind('<Leave>', lambda e: self.set_state('hover', False))
@@ -372,6 +553,8 @@ class Button(tk.Canvas):
         if getattr(self, name) == value:
             return
         setattr(self, name, value)
+        if name == 'pressed' and value and STYLE['ornament'] == 'soft' and ANIMATE:
+            self.velocity = 0.55
         if self.job is None:
             self.animate()
 
@@ -387,6 +570,17 @@ class Button(tk.Canvas):
                 target -= diff * 0.60
                 pending = True
             setattr(self, attr, target)
+        if STYLE['ornament'] == 'soft':
+            target = float(self.pressed)
+            if ANIMATE and self.winfo_viewable():
+                self.velocity = (self.velocity + (target - self.travel) * 0.38) * 0.61
+                self.travel += self.velocity
+                if abs(target - self.travel) + abs(self.velocity) > 0.012:
+                    pending = True
+                else:
+                    self.travel, self.velocity = target, 0.0
+            else:
+                self.travel, self.velocity = target, 0.0
         self.draw()
         if pending:
             self.job = self.after(16, self.animate)
@@ -412,7 +606,11 @@ class Button(tk.Canvas):
         a = blend(a, STYLE['selected'], self.selection)
         b = blend(b, STYLE['selected_end'], self.selection)
         edge = blend(edge, AQUA, self.selection)
-        fg = blend(fg, INK if CLASSIC or STYLE['ornament'] == 'oneui' else AQUA, self.selection)
+        fg = blend(
+            fg,
+            INK if CLASSIC or STYLE['ornament'] in ('oneui', 'frosted', 'oneui_dark') else AQUA,
+            self.selection,
+        )
         t = self.level
         a, b = blend(a, '#ffffff', t * 0.11), blend(b, LILAC, t * 0.16)
         edge = blend(edge, LILAC, t * 0.7)
@@ -421,21 +619,154 @@ class Button(tk.Canvas):
             b = blend(b, AQUA, t * 0.10)
         if self.focused:
             edge = TEXT
-        if self.pressed:
+        if self.pressed and STYLE['ornament'] != 'soft':
             a, b = blend(a, BG, 0.26), blend(b, BG, 0.26)
         y = 2 if self.pressed else -round(t)
-        icon = self.icon or ('\ue73e' if STYLE['ornament'] == 'oneui' and self.active else '')
-        img = surface(w, h, self['bg'], a, b, edge, 13)
+        if STYLE['ornament'] == 'soft':
+            y = round(2.5 * self.travel - t * (1 - max(0, self.travel)))
+        elif STYLE['ornament'] in ('lofi', 'island'):
+            y = 0
+        icon = self.icon or (
+            '\ue73e' if STYLE['ornament'] in ('oneui', 'frosted', 'oneui_dark') and self.active else ''
+        )
+        if self.kind == 'toolbar':
+            base = self['bg']
+            danger = icon == '\ue7e8'
+            tint = ('#AE2940' if sum(ImageColor.getrgb(BG)) >= 384 else '#FF939D') if danger else AQUA
+            fg = blend(TEXT, tint, t)
+            img = Image.new('RGB', (w, h), blend(base, tint, 0.19 if self.pressed else 0.10 * t))
+            if self.focused:
+                ImageDraw.Draw(img).rectangle((2, 2, w - 3, h - 3), outline=tint)
+            y = 1 if self.pressed else 0
+        else:
+            img = panel_face(self, w, h, a, b, edge)
         self.image = ImageTk.PhotoImage(img, master=self)
         self.delete('all')
         self.create_image(0, y, image=self.image, anchor='nw')
         limit = w - (46 if icon else 16)
         txt = fit_label(self, self.text, limit, self.font)
         cx = (w - self.font.measure(txt) + (23 if icon else 0)) // 2
-        cy = h // 2 - 2 + y
+        cy = h // 2 - (0 if self.kind == 'toolbar' or STYLE['ornament'] in ('lofi', 'soft') else 2) + y
         if icon:
-            self.create_text(cx - 16, cy, text=icon, font=('Segoe MDL2 Assets', -15), fill=fg)
+            self.create_text(
+                cx - 16,
+                cy,
+                text=icon,
+                font=('Segoe MDL2 Assets', -15),
+                fill=tint if self.kind == 'toolbar' else fg,
+            )
         self.create_text(cx, cy, text=txt, font=self.font, anchor='w', fill=fg)
+
+
+class Island(tk.Canvas):
+    def __init__(self, parent):
+        super().__init__(parent, width=100, height=36, highlightthickness=0, bg=BG)
+        self.font = Font(self, family=FONT, size=-14, weight='bold')
+        self.job = self.timer = None
+        self.step = 0
+        self.hover = False
+        self.name = ''
+        self.bind('<Configure>', lambda e: self.paint(self.hover or bool(self.timer)))
+        self.bind('<Enter>', lambda e: self.toggle(True))
+        self.bind('<Leave>', lambda e: self.toggle(False))
+
+    def toggle(self, hover):
+        self.hover = hover
+        if self.timer:
+            self.after_cancel(self.timer)
+            self.timer = None
+        self.paint(hover)
+
+    def show(self, name):
+        self.name = name
+        if self.timer:
+            self.after_cancel(self.timer)
+            self.timer = None
+        self.paint(True)
+        if not self.hover:
+            self.timer = self.after(2400, self.toggle, False)
+
+    def paint(self, expanded):
+        if self.job:
+            self.after_cancel(self.job)
+            self.job = None
+        target = 8 if expanded else 0
+        if ANIMATE and self.step != target:
+            self.step += 1 if expanded else -1
+            if self.step != target:
+                self.job = self.after(18, self.paint, expanded)
+        else:
+            self.step = target
+        t = self.step / 8
+        t = t * t * (3 - 2 * t)
+        space = max(80, self.winfo_width())
+        self.font.configure(size=-12 if space < 142 else -14)
+        caption = fit_label(self, self.name, space - 39, self.font)
+        width = 34 + round((min(space, max(146, self.font.measure(caption) + 62)) - 34) * t)
+        plate = Image.new('RGB', (width, 36), BG)
+        plate.paste('#030409', (0, 1), mask(width, 34, 17))
+        if t:
+            for x in range(11, width - 11):
+                color = blend('#996BFF', '#FF8F68', (x - 11) / (width - 22))
+                plate.paste(color, (x, 32, x + 1, 34))
+        x = round(17 + (0 if space < 142 else 7) * t)
+        d = ImageDraw.Draw(plate)
+        for r in range(15, 0, -1):
+            color = (
+                blend('#040511', '#40366F', 1 - r / 15)
+                if r > 10
+                else blend('#7862D9', '#E6DEFF', 1 - r / 11)
+            )
+            d.ellipse((x - r, 17 - r, x + r, 17 + r), fill=color)
+        for eye in (x - 4, x + 3):
+            d.ellipse((eye, 14, eye + 2, 20), fill='#131226')
+        self.photo = ImageTk.PhotoImage(plate, master=self)
+        self.delete('all')
+        self.create_image(space // 2, 18, image=self.photo)
+        if self.step >= 7:
+            self.create_text(space // 2 + 12, 17, text=caption, fill=TEXT, font=self.font)
+
+
+class Segment(Button):
+    """Half of a paired control. Keep the same click and keyboard bindings as Button."""
+
+    def __init__(self, parent, title, command, side):
+        self.side = side
+        super().__init__(parent, title, command, 1, 36)
+        self.pack(side='left', fill='both', expand=True)
+
+    def draw(self):
+        w, h = self.winfo_width(), self.winfo_height()
+        if w < 40 or h < 20:
+            return
+        radius = min(14, STYLE['radius'], (h - 10) // 2)
+        track = blend(BG, TEXT, 0.09)
+        img = Image.new('RGB', (w, h), BG)
+        root = self.winfo_toplevel()
+        if STYLE['ornament'] in ('lofi', 'island') and getattr(root, 'sky', None):
+            x, y = self.winfo_rootx() - root.winfo_rootx(), self.winfo_rooty() - root.winfo_rooty()
+            img = root.sky[0].crop((x, y, x + w, y + h))
+        clip = mask(w * 2 - 2, h - 4, radius + 1 if radius else 0)
+        offset = self.side * (w - 1)
+        img.paste(track, (1 - self.side, 2), clip.crop((offset, 0, offset + w - 1, h - 4)))
+        t = self.selection
+        base = blend(track, TEXT, 0.07 * self.level)
+        top = blend(base, STYLE['gradient_start'] if not CLASSIC else AQUA, t)
+        bottom = blend(base, STYLE['gradient_end'] if not CLASSIC else AQUA, t)
+        if self.pressed:
+            top, bottom = blend(top, BG, 0.16), blend(bottom, BG, 0.16)
+        img.paste(gradient(w - 6, h - 10, top, bottom), (3, 5), mask(w - 6, h - 10, radius))
+        if self.focused:
+            ImageDraw.Draw(img).rounded_rectangle((2, 4, w - 3, h - 5), radius, outline=TEXT)
+        self.image = ImageTk.PhotoImage(img, master=self)
+        self.delete('all')
+        self.create_image(0, 0, image=self.image, anchor='nw')
+        x = w // 2 + round(9 * t)
+        y = h // 2 + int(self.pressed)
+        fg = INK if self.active else TEXT
+        if self.active:
+            self.create_text(x - 24, y, text='\ue73e', font=('Segoe MDL2 Assets', -13), fill=fg)
+        self.create_text(x, y, text=self.text, font=self.font, fill=fg)
 
 
 class StatusTile(Button):
@@ -512,25 +843,34 @@ class StatusTile(Button):
             if CLASSIC
             else blend(STYLE['button_end'], STYLE['selected'], self.selection)
         )
-        img = surface(w, h, BG, blend(bg, LILAC, t * 0.25), bg, edge, 14).copy()
-        iw, ih = w - 10, h - 32
+        img = panel_face(self, w, h, blend(bg, LILAC, t * 0.25), bg, edge).copy()
+        inset = 7 if STYLE['ornament'] == 'soft' else 5
+        iw, ih = w - 2 * inset, h - 32 - (inset - 5)
         art = ImageOps.pad(self.art, (iw, ih), color=BG, method=Image.Resampling.LANCZOS)
         if self.pressed:
             art = Image.blend(art, Image.new('RGB', art.size, BG), 0.20)
-        img.paste(art, (5, 4), mask(iw, ih, 0 if CLASSIC else max(0, STYLE['radius'] - 2)))
+        img.paste(art, (inset, inset - 1), mask(iw, ih, 0 if CLASSIC else max(0, STYLE['radius'] - 2)))
         self.image = ImageTk.PhotoImage(img, master=self)
         self.delete('all')
         y = 2 if self.pressed else -round(t)
+        if STYLE['ornament'] == 'soft':
+            y = round(2.5 * self.travel - t * (1 - max(0, self.travel)))
+        elif STYLE['ornament'] in ('lofi', 'island'):
+            y = 0
         self.create_image(0, y, image=self.image, anchor='nw')
         self.create_text(
             w // 2,
             h - 17 + y,
             text=fit_label(self, self.text, w - 16, self.font),
-            fill=blend(TEXT, INK if CLASSIC or STYLE['ornament'] == 'oneui' else AQUA, self.selection),
+            fill=blend(
+                TEXT,
+                INK if CLASSIC or STYLE['ornament'] in ('oneui', 'frosted', 'oneui_dark') else AQUA,
+                self.selection,
+            ),
             font=self.font,
         )
         if self.active:
             x = w - 20
-            mark = STYLE['selected'] if STYLE['ornament'] == 'oneui' else AQUA
+            mark = STYLE['selected'] if STYLE['ornament'] in ('oneui', 'frosted', 'oneui_dark') else AQUA
             self.create_oval(x - 10, y + 8, x + 10, y + 28, fill=mark, outline=INK)
             self.create_line(x - 5, y + 18, x - 1, y + 22, x + 5, y + 14, fill=INK, width=2)

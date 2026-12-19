@@ -62,7 +62,7 @@ def run(capture=None):
             assert c.settings_open
             import themes
 
-            for key in ('glass', 'classic'):
+            for key in ('classic',):
                 file = d / 'themes' / (key + '.json')
                 original = file.read_bytes()
                 file.write_text(json.dumps({'base': key, 'name': 'Test', 'accent': '#AABBCC'}))
@@ -94,6 +94,8 @@ def run(capture=None):
             print('PASS native dropdown, JSON theme, invalid file handling')
             if capture:
                 capture(root, 'settings')
+            assert c.skins['samsung_dark']['ornament'] == 'oneui_dark'
+            assert 'glass' not in c.skins and {'soft', 'lofi'} <= c.skins.keys()
             sizes = {}
             for theme, mode in [(t, m) for t in c.skins for m in ('compact', 'images')]:
                 c.theme_box.current(list(c.skins).index(theme))
@@ -111,11 +113,24 @@ def run(capture=None):
                     c.settings_btn.invoke()
                     pump(0.09)
                     assert c.settings_open == opened
+                    assert c.exit_btn.winfo_viewable()
                     size = (root.winfo_width(), root.winfo_height())
                     assert size == c.popup_size == sizes.setdefault((mode, opened), size)
                     assert c.buttons[0][1].winfo_width() > 90
                     if not opened and capture:
                         capture(root, theme + '_' + mode + '_home')
+                if theme == 'samsung_dark':
+                    assert root.attributes('-alpha') == 1.0
+                    assert str(c.theme_box.cget('style')) == 'Frost.TCombobox'
+                    box = c.theme_box
+                    box.focus_force()
+                    box.event_generate('<Button-1>', x=box.winfo_width() - 18, y=15)
+                    pump()
+                    assert box.instate(['pressed'])
+                    root.tk.call('ttk::combobox::Unpost', box._w)
+                    root.focus_force()
+                    pump()
+                assert c.exit_btn.winfo_viewable() and c.exit_btn.command == c.close
                 if capture and theme in ('nvidia', 'amd', 'samsung', 'samsung_dark', 'wilds'):
                     capture(root, theme + '_' + mode)
                 if capture and theme == 'classic' and mode == 'compact':
@@ -158,6 +173,7 @@ def run(capture=None):
                 c.device_message.set(msg)
                 assert c.usb_text.get() != 'USB 未連線'
             print('PASS Escape, focus dismissal, alternate monitor bounds, USB notifications')
+            c._choose('theme', 'samsung_dark')
             settings = d / 'settings.json'
             saved = settings.read_bytes()
             c.show_window((800, 750))
@@ -237,9 +253,21 @@ def run(capture=None):
             print(
                 'PASS PNG/JPG/GIF drop handlers, preview, add, rename, reorder, delete, save, scrolling, GIF engine'
             )
-            with patch('app.toggle_startup', return_value=(True, 'test')) as toggle:
-                c.startup_btn.invoke()
-                toggle.assert_called_once_with('PixelCatStatus')
+            if not c.settings_open:
+                c.settings_btn.invoke()
+            with patch('app.set_startup', return_value=(True, 'test')) as save_startup, patch(
+                'app.is_startup_enabled', return_value=False
+            ) as current:
+                c._sync_startup_choices()
+                c.startup_choices[False].invoke()
+                save_startup.assert_not_called()
+                current.return_value = True
+                c.startup_choices[True].invoke()
+                c.startup_choices[True].invoke()
+                save_startup.assert_called_once_with(True, 'PixelCatStatus')
+                pump()
+                assert c.startup_choices[True].active and not c.startup_choices[False].active
+                assert c.settings_open and root.winfo_viewable()
             assert c.worker is None
             assert not errors
         finally:

@@ -25,7 +25,7 @@ a = Analysis(
     ['app.py'],
     pathex=[str(_conda_lib_bin)] if _conda_lib_bin.is_dir() else [],
     binaries=[],
-    datas=[('PixelCatStatus.ico', '.')],
+    datas=[('PixelCatStatus.ico', '.'), ('marks/*.png', 'marks')],
     hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},

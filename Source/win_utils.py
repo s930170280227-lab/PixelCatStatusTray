@@ -63,21 +63,22 @@ def is_startup_enabled(app_name: str = APP_NAME) -> bool:
         return False
 
 
-def toggle_startup(app_name: str = APP_NAME) -> tuple[bool, str]:
-    """Toggle Windows HKCU Run entry. Returns (success, user_message)."""
+def set_startup(enabled: bool, app_name: str = APP_NAME) -> tuple[bool, str]:
+    """Set Windows HKCU Run entry. Returns (success, user_message)."""
     cmd = startup_command()
     if sys.platform != 'win32' or not cmd:
         return False, '開機自啟需使用已打包的 EXE'
     try:
         import winreg
-        currently_enabled = is_startup_enabled(app_name)
+        if is_startup_enabled(app_name) == enabled:
+            return True, ""
         with winreg.OpenKey(
             winreg.HKEY_CURRENT_USER,
             r'Software\Microsoft\Windows\CurrentVersion\Run',
             0,
             winreg.KEY_READ | winreg.KEY_WRITE,
         ) as key:
-            if currently_enabled:
+            if not enabled:
                 try:
                     winreg.DeleteValue(key, app_name)
                 except FileNotFoundError:
