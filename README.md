@@ -1,10 +1,12 @@
 # PixelCatStatus Tray
 
-離開座位前，在 Windows 右下角的貓咪圖示按右鍵，選一下「有事外出」。有人來找你，看桌上的 USB 小螢幕就知道你出門了。
+A lightweight, portable Windows application for switching statuses from the system tray and displaying them on a 3.5-inch USB secondary screen.
 
-內建的狀態有點實驗室風，連「在質譜室」跟「在老師辦公室」都有。用不到的話，點「管理狀態」改成「去吃飯了」也行。貓咪的圖也可以換成自家貓的照片或 GIF。
+輕量化、可攜式 Windows 狀態管理工具，可從系統匣切換目前的工作與生活狀態，並同步顯示於 3.5 吋 USB 副螢幕。
 
-PixelCatStatus Tray turns a small USB screen into a sign for your desk. Right-click the cat in the Windows tray to let people know where you’ve gone. You can write your own messages and use photos or GIFs of your own cat.
+> Prefer a desktop window? [PixelCatStatus](https://github.com/s930170280227-lab/PixelCatStatus) displays all status buttons when the application starts.
+>
+> 想在啟動時直接顯示所有狀態按鈕？可使用 [PixelCatStatus 視窗版](https://github.com/s930170280227-lab/PixelCatStatus)。
 
 **[下載 ZIP · Download](https://github.com/s930170280227-lab/PixelCatStatusTray/archive/refs/heads/main.zip)** · [繁體中文](#繁體中文) · [English](#english) · [自訂造型](#自訂造型) · [Custom themes](#custom-themes) · [Source](Source/) · [Ko-fi](https://ko-fi.com/cyu194)
 
@@ -12,21 +14,42 @@ PixelCatStatus Tray turns a small USB screen into a sign for your desk. Right-cl
 | :---: | :---: |
 | ![玻璃造型的九個圖片按鈕](.github/glass.png) | ![三星深色造型的文字按鈕與設定](.github/samsung-dark.png) |
 
-這版平常只會在工作列右下角留一隻貓。想把按鈕放在桌面上，可以用 [PixelCatStatus 視窗版](https://github.com/s930170280227-lab/PixelCatStatus)。
-
-If you’d like to keep the buttons on your desktop, use the [window edition](https://github.com/s930170280227-lab/PixelCatStatus).
-
 ## 繁體中文
 
-### 快速開始
+### 專案介紹
 
-Windows 10、11 都可以用。小螢幕目前只測過 3.5 吋的 Turing Smart Screen（橫放 480 × 320，型號 `USB35INCHIPSV2`）。
+PixelCatStatus Tray 是一款輕量化桌面狀態管理工具，適用於個人工作桌、辦公室及實驗室。程式啟動後常駐於 Windows 系統匣。使用者可透過右鍵面板切換狀態，並將對應圖片、動畫、狀態文字及即時時鐘同步顯示於 USB 副螢幕。
 
-1. 下載 ZIP 並解壓縮。只想直接用的話，留下整個 [Windows](Windows/) 資料夾就好，不用裝 Python。
-2. 接上小螢幕，點兩下 `PixelCatStatusTray.exe`。圖片和造型都放在旁邊的 `status_images/` 和 `themes/`，搬到別處時記得一起帶走。
-3. 開啟後桌面不會跳出視窗。到工作列右下角找貓咪，沒看到就點一下小箭頭。滑鼠移上去可以看現在的狀態，按右鍵就能換。
+### 主要功能
 
-| 想做什麼 | 操作方式 |
+- 一鍵切換狀態，並即時同步至 USB 副螢幕。
+- 內建九張像素風貓咪狀態圖片。
+- 提供圖片及文字兩種顯示模式，支援九款內建造型及自訂造型。
+- 支援新增、刪除、重新命名及排序狀態，自訂顯示文字。
+- 支援 PNG、JPG/JPEG 及動態 GIF，可直接由 Windows 檔案總管拖曳匯入。
+- 即時圖片預覽及自動等比例縮放。
+- 每個狀態綁定一張獨立圖片，並以狀態名稱命名。
+- 系統匣快捷操作及選擇性開機自動啟動（限打包後的 EXE）。
+- 局部畫面更新，降低 USB 資料傳輸量。
+- 可攜式設計，設定及圖片皆儲存於程式所在目錄。
+
+### 系統需求
+
+- Windows 10 或 Windows 11。
+- Turing Smart Screen 3.5 吋 USB 副螢幕，橫向解析度 480 × 320（`USB35INCHIPSV2`）。其他螢幕型號尚未驗證。
+- 從原始碼執行時，需 Python 3.11 及 Tkinter。
+
+### 安裝與執行
+
+#### 使用執行檔
+
+下載 ZIP 並解壓縮至可寫入的資料夾。接上 USB 副螢幕後，開啟 [Windows](Windows/) 資料夾，雙擊 `PixelCatStatusTray.exe` 即可使用，無須安裝 Python。請保留與執行檔同層的 `status_images/` 及 `themes/` 資料夾。
+
+### 使用方式
+
+將滑鼠移至系統匣的貓咪圖示即可查看目前狀態，按右鍵開啟切換面板。若未顯示圖示，請展開工作列右下角的隱藏圖示。
+
+| 功能 | 操作方式 |
 | --- | --- |
 | 連續切換狀態 | 點選狀態後面板會保持開啟。按 Esc 或點面板外即可收起。 |
 | 預覽動畫 | 在「設定 → 顯示模式」選「圖片」，滑鼠移到 GIF 上即可播放，點一下才切換。選「文字」可縮小面板。 |
@@ -38,9 +61,9 @@ Windows 10、11 都可以用。小螢幕目前只測過 3.5 吋的 Turing Smart 
 
 ### 自訂造型
 
-到「設定 → 介面造型」挑一個喜歡的就好，程式會記住你選的造型和顯示模式。換造型時按鈕不會跑位，面板大小也一樣。桌上小螢幕的圖和文字不會跟著換。
+在「設定 → 介面造型」可選擇玻璃、經典、櫻花、海洋、魔物獵人 荒野、NVIDIA、AMD、SAMSUNG 或 SAMSUNG 深色。程式會自動儲存造型及顯示模式。切換造型時，面板尺寸及按鈕位置維持不變，也不影響 USB 副螢幕的顯示內容。
 
-[內建的九款造型](Windows/themes/) 都可以自己改。玻璃、經典、櫻花、海洋之外，還有魔物獵人 荒野、NVIDIA、AMD、SAMSUNG 和 SAMSUNG 深色。遊戲和品牌造型都是非官方的。
+[九款內建造型](Windows/themes/) 皆可編輯。品牌及遊戲造型為非官方設計。
 
 **用海洋造型做出自己的配色**
 
@@ -66,24 +89,22 @@ Windows 10、11 都可以用。小螢幕目前只測過 3.5 吋的 Turing Smart 
 
 ### 檔案與備份
 
-第一次開啟程式時，會在同一個資料夾建立 `settings.json`，所以請放在你能存檔的地方。要換電腦的話，直接把整個資料夾搬過去就好。
+每個狀態皆對應 `status_images/` 中的獨立圖片。新增狀態時若未選擇圖片，程式會複製目前選取狀態的圖片並建立同名的新檔案。修改狀態名稱會同步修改圖片檔名。刪除狀態會移除對應圖片。取消編輯則不變更正式檔案。
 
-每個狀態在 `status_images/` 裡都有自己的圖。新增狀態時沒挑圖，程式會複製一份目前選到的圖。改名或刪除狀態時，對應的圖檔也會一起改名或刪除。按「取消」就不會動到原本的檔案。
+首次啟動會自動建立 `settings.json`。狀態設定及圖片皆保存在程式同層，因此程式所在目錄須具有寫入權限。USB 驅動的診斷日誌則儲存於 `%APPDATA%/PixelCatStatus/logs/`。
 
-打包時也會複製 `status_images/` 裡的圖片。分享給別人之前，記得檢查有沒有私人照片，再把分享用的那份 `settings.json` 拿掉。
-
-USB 連線有問題時，可以到 `%APPDATA%/PixelCatStatus/logs/` 看紀錄。
+打包或分享前，請確認 `status_images/` 內沒有私人照片，並避免上傳個人使用的 `settings.json`。打包會直接複製當前的狀態圖片。
 
 ### 使用 Python 執行
 
-使用含 Tkinter 的 Python 3.11。下載或複製本專案後，在「Source」資料夾開啟終端機，執行下列指令。
+下載或複製本專案後，在「Source」資料夾開啟終端機，執行下列指令。
 
 ```powershell
 python -m pip install -r requirements.txt
 python app.py
 ```
 
-用 Conda 的話，第一次先建好環境。
+若使用 Conda，可先建立環境。
 
 ```powershell
 conda create -n catstatus python=3.11 tk -y
@@ -92,7 +113,7 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-之後直接點兩下 `run_python.bat` 就能開啟。
+也可在已有 `catstatus` Conda 環境的情況下執行 `run_python.bat`。
 
 ### 自行打包 EXE
 
@@ -109,13 +130,40 @@ python -m PyInstaller --noconfirm --clean PixelCatStatus.spec
 
 ## English
 
-### Quick start
+### Overview
 
-The interface is in Traditional Chinese. Use Windows 10 or 11 and a 3.5-inch Turing Smart Screen in landscape orientation (480 × 320, `USB35INCHIPSV2`). Other models are unverified.
+PixelCatStatus Tray lets you switch statuses from the Windows system tray and display a corresponding image or animation, status label, and clock on a USB secondary screen. It is designed for desks, offices, and laboratories.
 
-1. Extract the ZIP. For everyday use, keep the entire [Windows](Windows/) folder. No Python installation is needed.
-2. Connect the display and run `Windows/PixelCatStatusTray.exe`. Keep `status_images/` and `themes/` beside the EXE.
-3. Find the cat in the notification area, including hidden icons. Hover to check your status or right-click to open the panel.
+### Features
+
+- One-click status switching and USB screen synchronization.
+- Nine built-in pixel-art cat illustrations.
+- Image and text buttons, nine bundled themes and support for custom themes.
+- Add, delete, rename, reorder, and customize statuses and display text.
+- Import PNG, JPG/JPEG, and animated GIF files, including drag-and-drop from Windows Explorer.
+- Live image preview and automatic aspect-ratio-preserving scaling.
+- One independent image file per status, named after the status.
+- System tray controls and optional Windows startup (packaged EXE only).
+- Partial screen updates to reduce USB data transfer.
+- Portable settings and images stored next to the application.
+
+### System requirements
+
+- Windows 10 or 11.
+- Turing Smart Screen 3.5-inch, 480 × 320 in landscape orientation (`USB35INCHIPSV2`). Other screen models are not verified.
+- Python 3.11 and Tkinter when running from source.
+
+The current application interface is in Traditional Chinese.
+
+### Getting started
+
+#### Run the packaged application
+
+Choose **Code → Download ZIP** on GitHub and extract the archive to a writable folder. Connect the USB display and run `Windows/PixelCatStatusTray.exe`. Keep both `status_images/` and `themes/` beside the EXE. No Python installation is needed.
+
+### Usage
+
+Hover over the cat icon in the Windows notification area to view the current status. Right-click to open the panel. If the icon is hidden, expand the notification area.
 
 | Task | Controls |
 | --- | --- |
@@ -254,8 +302,8 @@ Bug reports and feature suggestions are welcome through [GitHub Issues](https://
 
 ## Support / 支持開發
 
-喜歡這隻貓的話，可以到 [Ko-fi 請我喝杯咖啡](https://ko-fi.com/cyu194)。謝謝！
+If PixelCatStatusTray makes your day a little easier, you can [buy me a coffee on Ko-fi](https://ko-fi.com/cyu194). Thanks for helping me keep the project going!
 
-If you like the cat, you can [buy me a coffee on Ko-fi](https://ko-fi.com/cyu194). Thanks!
+如果 PixelCatStatusTray 讓你的日常更方便，歡迎到 [Ko-fi 請我喝杯咖啡](https://ko-fi.com/cyu194)。謝謝你支持我繼續維護這個專案！
 
 [![Buy me a coffee on Ko-fi / 請我喝杯咖啡](https://img.shields.io/badge/Ko--fi-Buy_me_a_coffee-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/cyu194)
