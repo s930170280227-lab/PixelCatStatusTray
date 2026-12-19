@@ -54,35 +54,16 @@ Open **設定** to choose a theme and image or text buttons. Both choices are sa
 
 #### Custom themes
 
-The [seven bundled themes](Windows/themes/) are Glass, Classic, Sakura, Wilds, NVIDIA, AMD and SAMSUNG. The game and brand themes are unofficial. Themes change the desktop interface only. Your USB display keeps its own artwork and labels.
+The [eight bundled themes](Windows/themes/) are Glass, Classic, Sakura, Ocean, Wilds, NVIDIA, AMD and SAMSUNG. The game and brand themes are unofficial. Themes change the desktop interface only. Your USB display keeps its own artwork and labels.
 
-**Try the Ocean example**
+**Create a theme from Ocean**
 
-1. Right-click the cat in the system tray. Select **設定 → 資料夾** to open the active theme folder. The EXE uses `Windows/themes/`. Running Python uses `Source/themes/`.
-2. Open [ocean.json](docs/ocean.json) and click **Download raw file**, or paste the JSON below into a new file. Save it as `ocean.json` in that folder using UTF-8.
-3. Click **重載** (Reload), then select **海洋 Ocean** from **介面造型** (Theme). Your selection is saved automatically.
+1. Right-click the tray icon and open **設定 → 介面造型**. Select **海洋 Ocean** to try the bundled theme.
+2. Click **資料夾** to open the active folder (`Windows/themes/` for the EXE or `Source/themes/` for Python). Copy [ocean.json](Windows/themes/ocean.json) to `lagoon.json` in that folder.
+3. Edit the copy in a text editor. Change `name` to `Lagoon` and `accent` to `#FFCE78`. Save as UTF-8.
+4. Click **重載** (Reload), then select **Lagoon**. Reload again after any edits. Keep the filename stable so the app remembers your selection.
 
-<img src="docs/ocean.png" width="340" alt="Ocean theme with image buttons and theme controls">
-
-```json
-{
-  "name": "海洋 Ocean",
-  "base": "glass",
-  "background": "#091D2D",
-  "panel": "#112F44",
-  "accent": "#68F0D5",
-  "secondary": "#74CDFF",
-  "button": "#17445A",
-  "button_end": "#103044",
-  "selected": "#12605F",
-  "gradient_end": "#67BBFF",
-  "radius": 14,
-  "opacity": 0.98,
-  "ornament": "orbit"
-}
-```
-
-**Make it yours** — Copy the file to `lagoon.json`, change `name` to `Lagoon` and try `#FFCE78` for `accent`. Save and reload after each edit. The filename identifies your theme, so keep it stable. Only `name` is required. Omitted fields inherit defaults from the chosen base.
+Only `name` is required. Omitted fields inherit defaults from the chosen base.
 
 | Field | What it changes |
 | --- | --- |
@@ -180,41 +161,18 @@ PixelCatStatus Tray 是一款輕量化桌面狀態管理工具，適用於個人
 
 使用前請先結束其他 PixelCatStatus 版本。各版本分開儲存圖片和設定，兩版共用一個開機啟動項目。
 
-點右上角「設定」，可選玻璃、經典、櫻花、魔物獵人 荒野、NVIDIA、AMD 或 SAMSUNG 造型，再選「圖片」或「文字」。選擇後立即套用並自動儲存。選「圖片」會在按鈕內顯示圖片。滑鼠移到 GIF 按鈕上就會播放動畫，按一下才切換狀態。
+點右上角「設定」，可選玻璃、經典、櫻花、海洋、魔物獵人 荒野、NVIDIA、AMD 或 SAMSUNG 造型，再選「圖片」或「文字」。選擇後立即套用並自動儲存。選「圖片」會在按鈕內顯示圖片。滑鼠移到 GIF 按鈕上就會播放動畫，按一下才切換狀態。
 
 #### 自訂造型
 
-[七款隨附造型](Windows/themes/) 都可以編輯。品牌與遊戲風格造型為非官方設計。造型只改變電腦上的操作介面，不影響 USB 副螢幕顯示的圖片和文字。
+[八款隨附造型](Windows/themes/) 都可以編輯。品牌與遊戲風格造型為非官方設計。造型只改變電腦上的操作介面，不影響 USB 副螢幕顯示的圖片和文字。
 
-**先試試「海洋 Ocean」**
+**用海洋造型做出自己的配色**
 
-1. 在右下角的貓咪圖示按右鍵，點 **設定 → 資料夾**，就能開啟目前版本使用的造型資料夾。執行 EXE 時是 `Windows/themes/`，執行 Python 時是 `Source/themes/`。
-2. 開啟 [ocean.json](docs/ocean.json)，按 **Download raw file** 下載到這個資料夾。也可以把下方內容貼到記事本，另存成 `ocean.json`，檔案類型選「所有檔案」，編碼選 UTF-8。
-3. 回到設定按 **重載**，再從 **介面造型** 選擇 **海洋 Ocean**。程式會記住你的選擇。
-
-<img src="docs/ocean.png" width="340" alt="海洋造型套用後的圖片按鈕與造型下拉選單">
-
-```json
-{
-  "name": "海洋 Ocean",
-  "base": "glass",
-  "background": "#091D2D",
-  "panel": "#112F44",
-  "accent": "#68F0D5",
-  "secondary": "#74CDFF",
-  "button": "#17445A",
-  "button_end": "#103044",
-  "selected": "#12605F",
-  "gradient_end": "#67BBFF",
-  "radius": 14,
-  "opacity": 0.98,
-  "ornament": "orbit"
-}
-```
-
-**改成自己的配色**
-
-複製一份 `ocean.json`，把檔名改成 `lagoon.json`，再把 `name` 改成「潟湖」，把 `accent` 改成暖黃色 `#FFCE78`。儲存後按「重載」，就能在選單中比較兩款造型。之後修改同一款造型時請保留檔名，程式靠它記住你的選擇。
+1. 在系統匣的貓咪圖示按右鍵，開啟 **設定 → 介面造型**，選「海洋 Ocean」就能直接試用。
+2. 點 **資料夾**，在同一個資料夾裡複製 [ocean.json](Windows/themes/ocean.json)，將副本改名為 `lagoon.json`。執行 EXE 時使用 `Windows/themes/`，執行 Python 時使用 `Source/themes/`。
+3. 用記事本開啟副本，把 `name` 改成「潟湖」，把 `accent` 改成暖黃色 `#FFCE78`，以 UTF-8 儲存。
+4. 回到設定按 **重載**，從 **介面造型** 選「潟湖」。之後修改同一款造型時，保留檔名，儲存後再按「重載」即可。
 
 只有 `name` 必填，其他欄位可以省略，程式會沿用基底的預設值。
 
@@ -229,7 +187,7 @@ PixelCatStatus Tray 是一款輕量化桌面狀態管理工具，適用於個人
 | `radius`、`opacity` | 玻璃圓角半徑為 0–18 的整數，面板不透明度為 0.8–1 |
 | `ornament` | `none` 無裝飾、`wilds` 黃銅角飾、`circuit` 電路、`slash` 斜切、`orbit` 星點 |
 
-**重載後找不到造型？** 先確認檔名沒有變成 `ocean.json.txt`，再檢查名稱是否重複、欄位是否拼錯、最後一行是否多了逗號。顏色請用 `#RRGGBB`，每份檔案最多 32 KiB。若 `glass.json` 或 `classic.json` 遺失或格式有誤，程式會使用內建配色。
+**重載後找不到造型？** 先確認檔名沒有變成 `lagoon.json.txt`，再檢查名稱是否重複、欄位是否拼錯、最後一行是否多了逗號。顏色請用 `#RRGGBB`，每份檔案最多 32 KiB。若 `glass.json` 或 `classic.json` 遺失或格式有誤，程式會使用內建配色。
 
 #### 使用 Python 執行
 
@@ -284,7 +242,6 @@ python -m PyInstaller --noconfirm --clean PixelCatStatus.spec
 
 ```text
 PixelCatStatusTray/
-├── docs/                   # Ocean theme example / 海洋造型範例
 ├── Windows/
 │   ├── PixelCatStatusTray.exe
 │   ├── themes/
