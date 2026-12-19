@@ -1,8 +1,10 @@
 # PixelCatStatus Tray
 
-從 Windows 系統匣切換狀態，讓桌上的 3.5 吋 USB 副螢幕顯示像素貓、狀態文字與時鐘。
+離開座位前，在 Windows 右下角的貓咪圖示按右鍵，選一下「有事外出」。有人來找你，看桌上的 USB 小螢幕就知道你出門了。
 
-Switch your desk display between pixel cats, custom images and animated GIFs from the Windows system tray.
+內建的狀態有點實驗室風，連「在質譜室」跟「在老師辦公室」都有。用不到的話，點「管理狀態」改成「去吃飯了」也行。貓咪的圖也可以換成自家貓的照片或 GIF。
+
+PixelCatStatus Tray turns a small USB screen into a sign for your desk. Right-click the cat in the Windows tray to let people know where you’ve gone. You can write your own messages and use photos or GIFs of your own cat.
 
 **[下載 ZIP · Download](https://github.com/s930170280227-lab/PixelCatStatusTray/archive/refs/heads/main.zip)** · [繁體中文](#繁體中文) · [English](#english) · [自訂造型](#自訂造型) · [Custom themes](#custom-themes) · [Source](Source/) · [Ko-fi](https://ko-fi.com/cyu194)
 
@@ -10,18 +12,19 @@ Switch your desk display between pixel cats, custom images and animated GIFs fro
 | :---: | :---: |
 | ![玻璃造型的九個圖片按鈕](.github/glass.png) | ![三星深色造型的文字按鈕與設定](.github/samsung-dark.png) |
 
-> 想讓狀態按鈕常駐桌面？試試 [PixelCatStatus 視窗版](https://github.com/s930170280227-lab/PixelCatStatus)。
-> Prefer controls that stay on your desktop? Try the [window edition](https://github.com/s930170280227-lab/PixelCatStatus).
+這版平常只會在工作列右下角留一隻貓。想把按鈕放在桌面上，可以用 [PixelCatStatus 視窗版](https://github.com/s930170280227-lab/PixelCatStatus)。
+
+If you’d like to keep the buttons on your desktop, use the [window edition](https://github.com/s930170280227-lab/PixelCatStatus).
 
 ## 繁體中文
 
 ### 快速開始
 
-支援 Windows 10、11。已測試的副螢幕為 Turing Smart Screen 3.5 吋，橫向 480 × 320（`USB35INCHIPSV2`）。其他型號尚未驗證。
+Windows 10、11 都可以用。小螢幕目前只測過 3.5 吋的 Turing Smart Screen（橫放 480 × 320，型號 `USB35INCHIPSV2`）。
 
-1. 解壓縮整份 ZIP，打開 [Windows](Windows/) 資料夾。直接使用只需保留這個資料夾，免安裝 Python。
-2. 接上副螢幕，執行 `PixelCatStatusTray.exe`。請將 `status_images/` 和 `themes/` 留在 EXE 旁，程式會從這裡讀取圖片和造型。
-3. 在工作列右下角找貓咪圖示，沒看到就展開隱藏圖示。滑鼠移上去可查看目前狀態，按右鍵開啟面板。
+1. 下載 ZIP 並解壓縮。只想直接用的話，留下整個 [Windows](Windows/) 資料夾就好，不用裝 Python。
+2. 接上小螢幕，點兩下 `PixelCatStatusTray.exe`。圖片和造型都放在旁邊的 `status_images/` 和 `themes/`，搬到別處時記得一起帶走。
+3. 開啟後桌面不會跳出視窗。到工作列右下角找貓咪，沒看到就點一下小箭頭。滑鼠移上去可以看現在的狀態，按右鍵就能換。
 
 | 想做什麼 | 操作方式 |
 | --- | --- |
@@ -35,9 +38,9 @@ Switch your desk display between pixel cats, custom images and animated GIFs fro
 
 ### 自訂造型
 
-在「設定 → 介面造型」切換玻璃、經典、櫻花、海洋、魔物獵人 荒野、NVIDIA、AMD、SAMSUNG 或 **SAMSUNG 深色**。造型和顯示模式會自動儲存。相同顯示模式與狀態數量下，換造型時視窗大小與按鈕位置保持一致。USB 副螢幕的內容不受影響。
+到「設定 → 介面造型」挑一個喜歡的就好，程式會記住你選的造型和顯示模式。換造型時按鈕不會跑位，面板大小也一樣。桌上小螢幕的圖和文字不會跟著換。
 
-[九款隨附造型](Windows/themes/) 都能編輯。品牌與遊戲造型為非官方設計。
+[內建的九款造型](Windows/themes/) 都可以自己改。玻璃、經典、櫻花、海洋之外，還有魔物獵人 荒野、NVIDIA、AMD、SAMSUNG 和 SAMSUNG 深色。遊戲和品牌造型都是非官方的。
 
 **用海洋造型做出自己的配色**
 
@@ -63,11 +66,13 @@ Switch your desk display between pixel cats, custom images and animated GIFs fro
 
 ### 檔案與備份
 
-每個狀態皆對應 `status_images/` 中的獨立圖片。新增狀態時若未選擇圖片，程式會複製目前選取狀態的圖片並建立同名的新檔案。修改狀態名稱會同步修改圖片檔名；刪除狀態會移除對應圖片；取消編輯則不變更正式檔案。
+第一次開啟程式時，會在同一個資料夾建立 `settings.json`，所以請放在你能存檔的地方。要換電腦的話，直接把整個資料夾搬過去就好。
 
-首次啟動會自動建立 `settings.json`。狀態設定及圖片皆保存在程式同層，因此程式所在目錄須具有寫入權限。USB 驅動的診斷日誌則儲存於 `%APPDATA%/PixelCatStatus/logs/`。
+每個狀態在 `status_images/` 裡都有自己的圖。新增狀態時沒挑圖，程式會複製一份目前選到的圖。改名或刪除狀態時，對應的圖檔也會一起改名或刪除。按「取消」就不會動到原本的檔案。
 
-打包或分享前，請確認 `status_images/` 內沒有私人照片，並避免上傳個人使用的 `settings.json`。打包會直接複製當前的狀態圖片。
+打包時也會複製 `status_images/` 裡的圖片。分享給別人之前，記得檢查有沒有私人照片，再把分享用的那份 `settings.json` 拿掉。
+
+USB 連線有問題時，可以到 `%APPDATA%/PixelCatStatus/logs/` 看紀錄。
 
 ### 使用 Python 執行
 
@@ -78,7 +83,7 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-若使用 Conda，可先建立環境：
+用 Conda 的話，第一次先建好環境。
 
 ```powershell
 conda create -n catstatus python=3.11 tk -y
@@ -87,7 +92,7 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-也可在已有 `catstatus` Conda 環境的情況下執行 `run_python.bat`。
+之後直接點兩下 `run_python.bat` 就能開啟。
 
 ### 自行打包 EXE
 
@@ -249,8 +254,8 @@ Bug reports and feature suggestions are welcome through [GitHub Issues](https://
 
 ## Support / 支持開發
 
-If PixelCatStatusTray makes your day a little easier, you can [buy me a coffee on Ko-fi](https://ko-fi.com/cyu194). Thanks for helping me keep the project going!
+喜歡這隻貓的話，可以到 [Ko-fi 請我喝杯咖啡](https://ko-fi.com/cyu194)。謝謝！
 
-如果 PixelCatStatusTray 讓你的日常更方便，歡迎到 [Ko-fi 請我喝杯咖啡](https://ko-fi.com/cyu194)。謝謝你支持我繼續維護這個專案！
+If you like the cat, you can [buy me a coffee on Ko-fi](https://ko-fi.com/cyu194). Thanks!
 
 [![Buy me a coffee on Ko-fi / 請我喝杯咖啡](https://img.shields.io/badge/Ko--fi-Buy_me_a_coffee-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/cyu194)
