@@ -1,0 +1,20 @@
+{
+  "name": "玻璃",
+  "base": "glass",
+  "background": "#101322",
+  "panel": "#1b2035",
+  "border": "#38425d",
+  "text": "#f2f5ff",
+  "muted": "#adb9d7",
+  "accent": "#78eddb",
+  "secondary": "#c2b5ff",
+  "ink": "#102336",
+  "button": "#272e49",
+  "button_end": "#1d233b",
+  "gradient_start": "#81eed6",
+  "gradient_end": "#91b9ff",
+  "selected": "#235057",
+  "selected_end": "#303962",
+  "radius": 13,
+  "opacity": 0.985
+}

@@ -1,0 +1,21 @@
+{
+  "name": "NVIDIA",
+  "base": "glass",
+  "ornament": "circuit",
+  "radius": 3,
+  "opacity": 0.99,
+  "background": "#0b0e0b",
+  "panel": "#171c16",
+  "border": "#485443",
+  "text": "#f4faed",
+  "muted": "#b7c3ae",
+  "accent": "#a4ef28",
+  "secondary": "#87c923",
+  "ink": "#111908",
+  "button": "#22291e",
+  "button_end": "#171c16",
+  "gradient_start": "#b9fa4e",
+  "gradient_end": "#76b900",
+  "selected": "#314e13",
+  "selected_end": "#23320e"
+}

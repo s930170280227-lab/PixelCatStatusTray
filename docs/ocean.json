@@ -1,0 +1,15 @@
+{
+  "name": "海洋 Ocean",
+  "base": "glass",
+  "background": "#091D2D",
+  "panel": "#112F44",
+  "accent": "#68F0D5",
+  "secondary": "#74CDFF",
+  "button": "#17445A",
+  "button_end": "#103044",
+  "selected": "#12605F",
+  "gradient_end": "#67BBFF",
+  "radius": 14,
+  "opacity": 0.98,
+  "ornament": "orbit"
+}

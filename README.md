@@ -12,13 +12,13 @@ A lightweight, portable Windows desktop application for displaying your personal
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D4)
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB)
 
-[English](#english) | [繁體中文](#繁體中文)
+[English](#english) | [繁體中文](#繁體中文) | [Custom themes](#custom-themes) | [自訂造型](#自訂造型)
 
 ## English
 
 ### Overview
 
-PixelCatStatus lets you switch between personal statuses and display a corresponding image or animation, status label, and clock on a USB secondary screen. It is designed for desks, offices, and laboratories.
+PixelCatStatus Tray lets you switch between personal statuses and display a corresponding image or animation, status label, and clock on a USB secondary screen. It is designed for desks, offices, and laboratories.
 
 ### Features
 
@@ -44,11 +44,58 @@ The current application interface is in Traditional Chinese.
 
 #### Run the packaged application
 
-Extract the ZIP to a writable folder. Connect the USB display and run `Windows/PixelCatStatusTray.exe`. Keep the adjacent `status_images/` folder. No Python installation is needed.
+Choose **Code → Download ZIP** on GitHub and extract the archive to a writable folder. Connect the USB display and run `Windows/PixelCatStatusTray.exe`. Keep both `status_images/` and `themes/` beside the EXE. No Python installation is needed.
 
 Hover over the cat in the notification area to check your status. Right-click to open a compact panel at the pointer. The panel stays open as you switch statuses. Press Esc or click outside to dismiss it. **管理狀態** opens a separate editor. Choose **結束程式** to quit.
 
-Exit any other PixelCatStatus edition before starting this one. Each folder has its own settings and images. The editions share a single Windows startup entry.
+Exit any other PixelCatStatus edition before starting this one. Each folder has its own settings and images. Tray and window editions share one startup entry.
+
+Open **設定** to choose a theme and image or text buttons. Both choices are saved automatically. In image mode, each button shows its image. Hover over a GIF to play it, then click to switch status.
+
+#### Custom themes
+
+The [seven bundled themes](Windows/themes/) are Glass, Classic, Sakura, Wilds, NVIDIA, AMD and SAMSUNG. The game and brand themes are unofficial. Themes change the desktop interface only. Your USB display keeps its own artwork and labels.
+
+**Try the Ocean example**
+
+1. Right-click the cat in the system tray. Select **設定 → 資料夾** to open the active theme folder. The EXE uses `Windows/themes/`. Running Python uses `Source/themes/`.
+2. Open [ocean.json](docs/ocean.json) and click **Download raw file**, or paste the JSON below into a new file. Save it as `ocean.json` in that folder using UTF-8.
+3. Click **重載** (Reload), then select **海洋 Ocean** from **介面造型** (Theme). Your selection is saved automatically.
+
+<img src="docs/ocean.png" width="340" alt="Ocean theme with image buttons and theme controls">
+
+```json
+{
+  "name": "海洋 Ocean",
+  "base": "glass",
+  "background": "#091D2D",
+  "panel": "#112F44",
+  "accent": "#68F0D5",
+  "secondary": "#74CDFF",
+  "button": "#17445A",
+  "button_end": "#103044",
+  "selected": "#12605F",
+  "gradient_end": "#67BBFF",
+  "radius": 14,
+  "opacity": 0.98,
+  "ornament": "orbit"
+}
+```
+
+**Make it yours** — Copy the file to `lagoon.json`, change `name` to `Lagoon` and try `#FFCE78` for `accent`. Save and reload after each edit. The filename identifies your theme, so keep it stable. Only `name` is required. Omitted fields inherit defaults from the chosen base.
+
+| Field | What it changes |
+| --- | --- |
+| `name`, `base` | Unique display name of 1–24 printable characters. Use `glass` (default) for gradients or `classic` for flat, square buttons. |
+| `background`, `panel`, `border` | Window, card and outline colors |
+| `text`, `muted`, `ink` | Main, secondary and high-contrast text on bright controls |
+| `accent`, `secondary` | Highlights and hover accents |
+| `button`, `button_end`, `selected`, `selected_end` | Normal and selected button colors. Gradient endpoints apply to Glass. |
+| `gradient_start`, `gradient_end` | Primary button gradient in Glass |
+| `radius`, `opacity` | Glass corner radius from 0 to 18 (integer) and panel opacity from 0.8 to 1 |
+| `ornament` | `none`, `wilds` (brass), `circuit`, `slash` or `orbit` |
+
+**Theme missing?** Check for a hidden `.txt` extension, duplicate names, unknown keys or a trailing comma. Use `#RRGGBB` colors and keep each file at or below 32 KiB. The app falls back to built-in defaults if `glass.json` or `classic.json` is missing or invalid.
 
 #### Run from source
 
@@ -81,7 +128,7 @@ python -m PyInstaller --noconfirm --clean PixelCatStatus.spec
 
 Alternatively, run `build_exe.bat` with the `catstatus` Conda environment available.
 
-The build creates `Source/dist/PixelCatStatusTray.exe` and `status_images/`. Back up previous builds and check the sample images before copying the output into `Windows/`.
+The build creates `Source/dist/PixelCatStatusTray.exe`, `status_images/` and `themes/`. Back up previous builds and check the sample images before copying the output into `Windows/`.
 
 ### Usage
 
@@ -103,7 +150,7 @@ When sharing the application, remove personal settings and ensure that `status_i
 
 ### 專案介紹
 
-PixelCatStatus 是一款輕量化桌面狀態管理工具，適用於個人工作桌、辦公室及實驗室。使用者可快速切換目前的狀態，並將對應圖片、動畫、狀態文字及即時時鐘同步顯示於 USB 副螢幕。
+PixelCatStatus Tray 是一款輕量化桌面狀態管理工具，適用於個人工作桌、辦公室及實驗室。使用者可快速切換目前的狀態，並將對應圖片、動畫、狀態文字及即時時鐘同步顯示於 USB 副螢幕。
 
 ### 主要功能
 
@@ -127,11 +174,62 @@ PixelCatStatus 是一款輕量化桌面狀態管理工具，適用於個人工�
 
 #### 使用執行檔
 
-解壓縮到可寫入的資料夾，接上 USB 副螢幕，執行 `Windows/PixelCatStatusTray.exe`。請保留旁邊的 `status_images/` 資料夾，無須安裝 Python。
+在 GitHub 點 **Code → Download ZIP**，解壓縮到可寫入的資料夾，接上 USB 副螢幕，執行 `Windows/PixelCatStatusTray.exe`。請保留旁邊的 `status_images/` 和 `themes/` 資料夾，無須安裝 Python。
 
 滑鼠移到右下角的貓咪圖示可查看目前狀態。按右鍵會在游標旁彈出面板，切換狀態後面板會保持開啟，可連續操作。按 Esc 或點面板外即可收起。按「管理狀態」會開啟獨立編輯視窗。要退出請按「結束程式」。
 
-使用前請先結束其他 PixelCatStatus 版本。各版本分開儲存圖片和設定，共用一個 Windows 開機啟動項目。
+使用前請先結束其他 PixelCatStatus 版本。各版本分開儲存圖片和設定，兩版共用一個開機啟動項目。
+
+點右上角「設定」，可選玻璃、經典、櫻花、魔物獵人 荒野、NVIDIA、AMD 或 SAMSUNG 造型，再選「圖片」或「文字」。選擇後立即套用並自動儲存。選「圖片」會在按鈕內顯示圖片。滑鼠移到 GIF 按鈕上就會播放動畫，按一下才切換狀態。
+
+#### 自訂造型
+
+[七款隨附造型](Windows/themes/) 都可以編輯。品牌與遊戲風格造型為非官方設計。造型只改變電腦上的操作介面，不影響 USB 副螢幕顯示的圖片和文字。
+
+**先試試「海洋 Ocean」**
+
+1. 在右下角的貓咪圖示按右鍵，點 **設定 → 資料夾**，就能開啟目前版本使用的造型資料夾。執行 EXE 時是 `Windows/themes/`，執行 Python 時是 `Source/themes/`。
+2. 開啟 [ocean.json](docs/ocean.json)，按 **Download raw file** 下載到這個資料夾。也可以把下方內容貼到記事本，另存成 `ocean.json`，檔案類型選「所有檔案」，編碼選 UTF-8。
+3. 回到設定按 **重載**，再從 **介面造型** 選擇 **海洋 Ocean**。程式會記住你的選擇。
+
+<img src="docs/ocean.png" width="340" alt="海洋造型套用後的圖片按鈕與造型下拉選單">
+
+```json
+{
+  "name": "海洋 Ocean",
+  "base": "glass",
+  "background": "#091D2D",
+  "panel": "#112F44",
+  "accent": "#68F0D5",
+  "secondary": "#74CDFF",
+  "button": "#17445A",
+  "button_end": "#103044",
+  "selected": "#12605F",
+  "gradient_end": "#67BBFF",
+  "radius": 14,
+  "opacity": 0.98,
+  "ornament": "orbit"
+}
+```
+
+**改成自己的配色**
+
+複製一份 `ocean.json`，把檔名改成 `lagoon.json`，再把 `name` 改成「潟湖」，把 `accent` 改成暖黃色 `#FFCE78`。儲存後按「重載」，就能在選單中比較兩款造型。之後修改同一款造型時請保留檔名，程式靠它記住你的選擇。
+
+只有 `name` 必填，其他欄位可以省略，程式會沿用基底的預設值。
+
+| 欄位 | 用途 |
+| --- | --- |
+| `name`、`base` | 選單名稱需唯一，長度為 1–24 個可顯示字元。基底可選 `glass`（預設，圓角漸層）或 `classic`（方角純色）。 |
+| `background`、`panel`、`border` | 視窗底色、卡片底色、邊框 |
+| `text`、`muted`、`ink` | 主要文字、次要文字、亮色按鈕上的文字與圖示 |
+| `accent`、`secondary` | 強調色與滑鼠移入時的輔助色 |
+| `button`、`button_end`、`selected`、`selected_end` | 一般和選取狀態的按鈕配色，漸層終點用於玻璃基底 |
+| `gradient_start`、`gradient_end` | 玻璃基底的主要按鈕漸層起點與終點 |
+| `radius`、`opacity` | 玻璃圓角半徑為 0–18 的整數，面板不透明度為 0.8–1 |
+| `ornament` | `none` 無裝飾、`wilds` 黃銅角飾、`circuit` 電路、`slash` 斜切、`orbit` 星點 |
+
+**重載後找不到造型？** 先確認檔名沒有變成 `ocean.json.txt`，再檢查名稱是否重複、欄位是否拼錯、最後一行是否多了逗號。顏色請用 `#RRGGBB`，每份檔案最多 32 KiB。若 `glass.json` 或 `classic.json` 遺失或格式有誤，程式會使用內建配色。
 
 #### 使用 Python 執行
 
@@ -164,7 +262,7 @@ python -m PyInstaller --noconfirm --clean PixelCatStatus.spec
 
 若已建立 `catstatus` Conda 環境，也可以直接執行 `build_exe.bat`。
 
-打包後，`Source/dist/` 內會有 `PixelCatStatusTray.exe` 和 `status_images/`。請先備份舊的輸出，發布前檢查範例圖，再將執行檔與圖片複製到 `Windows/`。
+打包後，`Source/dist/` 內會有 `PixelCatStatusTray.exe`、`status_images/` 和 `themes/`。請先備份舊的輸出，發布前檢查範例圖，再將執行檔與圖片複製到 `Windows/`。
 
 ### 使用方式
 
@@ -186,11 +284,17 @@ python -m PyInstaller --noconfirm --clean PixelCatStatus.spec
 
 ```text
 PixelCatStatusTray/
+├── docs/                   # Ocean theme example / 海洋造型範例
 ├── Windows/
 │   ├── PixelCatStatusTray.exe
+│   ├── themes/
 │   └── status_images/
 ├── Source/
 │   ├── app.py                  # Main application / 主程式
+│   ├── test_tray.py           # Windows regression suite / 回歸測試
+│   ├── themes.py               # JSON theme loader / 造型讀取
+│   ├── themes/
+│   ├── ui.py                # Shared UI components / 共用介面元件
 │   ├── popup.py                # Popup placement / 彈出面板定位
 │   ├── config_store.py         # Settings and image management / 設定與圖片管理
 │   ├── status_manager.py       # Status editor / 狀態編輯介面

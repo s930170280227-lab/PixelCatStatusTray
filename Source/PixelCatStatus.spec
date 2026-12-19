@@ -62,3 +62,9 @@ for source in (project_dir / 'status_images').iterdir():
     if source.is_file() and source.suffix.lower() in ('.png', '.jpg', '.jpeg', '.gif'):
         if not (external_images / source.name).exists():
             shutil.copy2(source, external_images / source.name)
+
+theme_dir = Path(DISTPATH) / 'themes'
+theme_dir.mkdir(exist_ok=True)
+for source in (project_dir / 'themes').glob('*.json'):
+    if not (theme_dir / source.name).exists():
+        shutil.copy2(source, theme_dir / source.name)

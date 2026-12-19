@@ -1,0 +1,21 @@
+{
+  "name": "AMD",
+  "base": "glass",
+  "ornament": "slash",
+  "radius": 2,
+  "opacity": 0.99,
+  "background": "#140e11",
+  "panel": "#24181c",
+  "border": "#704047",
+  "text": "#fff4ef",
+  "muted": "#dcb6b3",
+  "accent": "#ff806b",
+  "secondary": "#ff483e",
+  "ink": "#290806",
+  "button": "#362126",
+  "button_end": "#24181e",
+  "gradient_start": "#ffaa6b",
+  "gradient_end": "#ff5146",
+  "selected": "#652423",
+  "selected_end": "#46171f"
+}

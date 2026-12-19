@@ -1,5 +1,9 @@
 """Pixel Cat Status — stationary/animated desktop status controller & Turing Smart Screen bridge."""
+
 import os
+import ui
+import themes
+from tkinter import ttk
 import queue
 import sys
 import threading
@@ -54,8 +58,7 @@ def set_window_icon(root):
             pass
     try:
         root._app_icon_images = [
-            ImageTk.PhotoImage(load_app_icon(size), master=root)
-            for size in (16, 32, 48, 64, 128, 256)
+            ImageTk.PhotoImage(load_app_icon(size), master=root) for size in (16, 32, 48, 64, 128, 256)
         ]
         root.iconphoto(True, *root._app_icon_images)
     except Exception as exc:
@@ -148,7 +151,9 @@ class ScreenWorker(threading.Thread):
                     else:
                         tolerance = ANIMATION_TOLERANCE if animated else 0
                         boxes = changed_rectangles(
-                            self.previous, img, tolerance=tolerance,
+                            self.previous,
+                            img,
+                            tolerance=tolerance,
                             exact_top=46 if clock_key != self.previous_clock else 0,
                         )
                         for x0, y0, x1, y1 in boxes:
@@ -196,26 +201,18 @@ class ScreenWorker(threading.Thread):
 
 
 class App:
-    # Compact pixel-console style, drawn with native Tk widgets.
-    BG = '#10151f'
-    BUTTON = '#202c3b'
-    BORDER = '#3a4b60'
-    SHADOW = '#080d14'
-    HOVER = '#30455b'
-    ACCENT = '#a3ef9a'
-    ACCENT_HOVER = '#c0ffb8'
-    ACTIVE_BORDER = '#c6ffba'
-    ACTIVE_SHADOW = '#407550'
-    TEXT = '#e5edf6'
-    MUTED = '#8e9eaf'
-    INK = '#142a20'
-    FONT = 'Microsoft JhengHei UI'
-    MONO = 'Consolas'
+    BG, BORDER, ACCENT, MUTED = ui.BG, ui.BORDER, ui.AQUA, ui.MUTED
 
-    def __init__(self, root, config_dir: Path | None = None, auto_connect: bool = True, enable_tray: bool = True):
+    def __init__(
+        self,
+        root,
+        config_dir: Path | None = None,
+        auto_connect: bool = True,
+        enable_tray: bool = True,
+    ):
         self.root = root
         root.withdraw()
-        root.title('Pixel Cat Status · 系統匣版')
+        root.title('Pixel Cat Status Tray')
         set_window_icon(root)
         root.configure(bg=self.BG)
 
@@ -238,11 +235,12 @@ class App:
         self._initial_sent = False
         self._connected_port: str | None = None
 
-        self.buttons: list[tuple[str, tk.Button]] = []
-        self.button_frames: dict[tk.Button, tuple[tk.Frame, tk.Frame]] = {}
-        self._grid_canvas: tk.Canvas | None = None
-        self._grid_scrollbar: tk.Scrollbar | None = None
-        self._grid_window_id = None
+        self.theme_dir = self.store.config_dir / 'themes'
+        self.skins, self.bad_skins = themes.load(self.theme_dir)
+        self.settings_open = False
+        self.anchor = None
+        self._set_theme()
+        self.buttons = []
 
         self.device_message = tk.StringVar(value='尚未連線')
         self.usb_text = tk.StringVar(value='USB 未連線')
@@ -292,82 +290,200 @@ class App:
             return self.statuses[0]
         return {'id': 'default', 'name': '工作中', 'display_text': '工作中', 'image_file': '工作中.png'}
 
+    def _set_theme(self):
+        ui.set_theme(self.skins.get(self.config.get('theme'), themes.GLASS))
+        self.BG, self.BORDER, self.ACCENT, self.MUTED = ui.BG, ui.BORDER, ui.AQUA, ui.MUTED
+        self.root.configure(bg=ui.BG, highlightbackground=ui.BORDER)
+        ui.setup(self.root)
+
+    def _toggle_settings(self):
+        self.settings_open = not self.settings_open
+        if self.settings_open:
+            self.settings_row.pack(fill='x', before=self.summary, pady=(0, 4))
+        else:
+            self.settings_row.pack_forget()
+        self.settings_btn.set_state('active', self.settings_open)
+        self.rebuild_status_buttons()
+        self._resize_panel()
+
+    def _resize_panel(self):
+        self._fit_window_geometry()
+        if self.tray_available and self.root.winfo_viewable():
+            show_popup(self.root, self.anchor or cursor_position(), self.popup_size)
+
+    def _choose(self, key, value, force=False):
+        if not force and self.config.get(key) == value:
+            return
+        updated = {**self.config, key: value}
+        try:
+            self.store.save(updated)
+        except Exception as exc:
+            self.set_notice(f'儲存設定失敗：{exc}')
+            return
+        self.config = updated
+        if key == 'theme':
+            self.device_message.trace_remove('write', self.device_trace)
+            self.notice_text.trace_remove('write', self.notice_trace)
+            self.content.destroy()
+            self._set_theme()
+            self._build_ui()
+            ui.chrome(self.root)
+            ui.fade(self.root, 0.985)
+        else:
+            for (field, option), btn in self.choices.items():
+                if field == key:
+                    btn.set_state('active', option == value)
+        self.rebuild_status_buttons()
+        self._resize_panel()
+
+    def _open_themes(self):
+        try:
+            self.theme_dir.mkdir(exist_ok=True)
+            os.startfile(self.theme_dir)
+        except OSError as exc:
+            self.set_notice(str(exc))
+
+    def _reload_themes(self):
+        self.skins, self.bad_skins = themes.load(self.theme_dir)
+        key = self.config['theme']
+        self._choose('theme', key if key in self.skins else 'glass', force=True)
+        if self.bad_skins:
+            self.set_notice('無法載入：' + '、'.join(self.bad_skins)[:48])
+        else:
+            self.set_notice(f'已載入 {len(self.skins)} 款造型', 2200)
+
+    def _theme_selected(self, event):
+        index = self.theme_box.current()
+        if index >= 0:
+            key = list(self.skins)[index]
+            self.root.after_idle(self._choose, 'theme', key)
+
+    def _settings_controls(self):
+        self.settings_row = tk.Frame(self.content, bg=ui.BG)
+        row = tk.Frame(self.settings_row, bg=ui.BG)
+        row.pack(fill='x')
+        ui.label(row, '介面造型', 14, ui.MUTED, True).pack(side='left', padx=(5, 16))
+        style = ttk.Style(self.root)
+        style.configure(
+            'Skin.TCombobox',
+            padding=7,
+            background=ui.PANEL,
+            arrowcolor=ui.AQUA,
+            bordercolor=ui.BORDER,
+            lightcolor=ui.BORDER,
+            darkcolor=ui.BORDER,
+        )
+        style.map(
+            'Skin.TCombobox',
+            background=[('pressed', ui.BORDER), ('active', ui.BORDER), ('readonly', ui.PANEL)],
+            fieldbackground=[('readonly', ui.PANEL)],
+            selectbackground=[('readonly', ui.PANEL)],
+            selectforeground=[('readonly', ui.AQUA)],
+            foreground=[('readonly', ui.AQUA)],
+        )
+        for key, color in [
+            ('background', ui.PANEL),
+            ('foreground', ui.TEXT),
+            ('selectBackground', ui.AQUA),
+            ('selectForeground', ui.INK),
+        ]:
+            self.root.option_add('*TCombobox*Listbox.' + key, color)
+        self.theme_box = ttk.Combobox(
+            row,
+            state='readonly',
+            style='Skin.TCombobox',
+            font=(ui.FONT, -14, 'bold'),
+            width=10,
+            height=7,
+            values=[v['name'] for v in self.skins.values()],
+        )
+        self.theme_box.set(ui.STYLE['name'])
+        self.theme_box.pack(side='left', fill='x', expand=True, padx=(3, 5))
+        self.theme_box.bind('<<ComboboxSelected>>', self._theme_selected)
+        ui.Button(row, '資料夾', self._open_themes, 94, 43, icon='\ue838').pack(side='left')
+        ui.Button(row, '重載', self._reload_themes, 81, 43, icon='\ue72c').pack(side='left')
+        self.choices = {}
+        for key, title, options in [
+            (
+                'display_mode',
+                '顯示模式',
+                [('images', '圖片', '\ue91b'), ('compact', '文字', '\ue8fd')],
+            ),
+        ]:
+            row = tk.Frame(self.settings_row, bg=ui.BG)
+            row.pack(fill='x')
+            ui.label(row, title, 14, ui.MUTED, True).pack(side='left', padx=(5, 16))
+            for option, text, icon in options:
+                btn = ui.Button(row, text, lambda k=key, v=option: self._choose(k, v), 148, 43, icon=icon)
+                btn.pack(side='left', fill='x', expand=True, padx=1)
+                btn.set_state('active', self.config[key] == option)
+                self.choices[key, option] = btn
+        if self.settings_open:
+            self.settings_row.pack(fill='x', pady=(0, 4))
+
     def _build_ui(self):
-        self.content = tk.Frame(self.root, bg=self.BG)
-        self.content.pack(fill='both', expand=True, padx=10, pady=9)
-
-        header = tk.Frame(self.content, bg=self.BG)
-        header.pack(fill='x', pady=(0, 9))
-        # A tiny 8-bit cat, built from square pixels; no extra image assets.
-        cat = tk.Canvas(header, width=24, height=21, bg=self.BG, highlightthickness=0, bd=0)
-        cat.pack(side='left', padx=(0, 7))
-        pixels = (
-            '11000011', '11100111', '11111111', '11111111',
-            '11211211', '11111111', '01111110',
+        self.content = tk.Frame(self.root, bg=ui.BG, width=440)
+        self.content.pack(padx=16, pady=(14, 10), fill='both', expand=True)
+        header = tk.Frame(self.content, bg=ui.BG)
+        header.pack(fill='x', pady=(0, 11), padx=4)
+        self.logo = ImageTk.PhotoImage(load_app_icon(32), master=self.root)
+        ui.label(header, image=self.logo).pack(side='left')
+        ui.label(header, 'Pixel Cat', 19, bold=True).pack(side='left', padx=(9, 6))
+        ui.label(
+            header,
+            'WILDS' if ui.STYLE['ornament'] == 'wilds' else ui.STYLE['name'][:8],
+            11,
+            ui.LILAC,
+            True,
+        ).pack(side='left', pady=(5, 0))
+        self.settings_btn = ui.Button(header, '設定', self._toggle_settings, 85, 39, icon='\ue713')
+        self.settings_btn.pack(side='right', padx=(10, 0))
+        self.settings_btn.set_state('active', self.settings_open)
+        usb = ui.label(header, textvariable=self.usb_text, size=13, color=ui.MUTED, cursor='hand2')
+        usb.pack(side='right')
+        self.usb_led = tk.Canvas(
+            header, bg=ui.BG, width=17, height=14, highlightthickness=0, cursor='hand2'
         )
-        for yy, row in enumerate(pixels):
-            for xx, bit in enumerate(row):
-                if bit != '0':
-                    cat.create_rectangle(
-                        xx * 3, yy * 3, xx * 3 + 3, yy * 3 + 3,
-                        fill=self.INK if bit == '2' else self.ACCENT, width=0,
-                    )
-        tk.Label(header, text='PIXEL CAT', bg=self.BG, fg=self.TEXT,
-                 font=(self.MONO, 13, 'bold')).pack(side='left')
-        tk.Label(header, text='STATUS', bg=self.BG, fg=self.MUTED,
-                 font=(self.MONO, 9, 'bold')).pack(side='right')
-
-        self.grid_host = tk.Frame(self.content, bg=self.BG)
-        self.grid_host.pack(fill='both', expand=True)
-
-        # Optional notice banner (only shown when warning/notice text is non-empty)
-        self.notice_label = tk.Label(
-            self.content, textvariable=self.notice_text, bg='#1b2434', fg='#f3cf78',
-            font=(self.FONT, 8), anchor='w', padx=6, pady=2,
-        )
-        self.notice_divider = tk.Frame(self.content, bg=self.BORDER, height=1)
-        self.notice_divider.pack(fill='x', pady=(8, 7))
-        # The packing anchor must exist before displaying a startup warning.
-        self.notice_text.trace_add('write', self._update_notice_banner)
-        self._update_notice_banner()
-        footer = tk.Frame(self.content, bg=self.BG)
-        footer.pack(fill='x')
-        self.usb_led = tk.Canvas(footer, width=9, height=9, bg=self.BG, highlightthickness=0, bd=0)
-        self.usb_led.pack(side='left', padx=(2, 5))
-        self.usb_dot = self.usb_led.create_rectangle(0, 0, 9, 9, fill=self.MUTED, width=0)
-        usb_label = tk.Label(
-            footer, textvariable=self.usb_text, bg=self.BG, fg=self.MUTED,
-            font=(self.FONT, 9), cursor='hand2', anchor='w',
-        )
-        usb_label.pack(side='left', fill='x', expand=True)
-        usb_label.bind('<Button-1>', self.show_usb_details)
-        self.usb_led.bind('<Button-1>', self.show_usb_details)
-        self.device_message.trace_add('write', self.refresh_usb_indicator)
+        self.usb_dot = self.usb_led.create_oval(1, 3, 9, 11, outline='')
+        self.usb_led.pack(side='right')
+        for w in (usb, self.usb_led):
+            w.bind('<Button-1>', self.show_usb_details)
+        self.device_trace = self.device_message.trace_add('write', self.refresh_usb_indicator)
         self.refresh_usb_indicator()
-
-        self._footer_btn(footer, '連接 USB', self.connect).pack(side='right')
-        self._footer_btn(footer, '管理狀態', self.open_manager).pack(side='right', padx=(0, 6))
-
-        actions = tk.Frame(self.content, bg=self.BG)
-        actions.pack(fill='x', pady=(8, 0))
-        self.startup_btn = self._footer_btn(actions, '', self.handle_toggle_startup)
+        self._settings_controls()
+        line = self.summary = tk.Frame(self.content, bg=ui.BG)
+        line.pack(fill='x', padx=4, pady=(8, 6))
+        self.current_label = ui.label(line, size=14, color=ui.AQUA, bold=True)
+        self.current_label.pack(side='left')
+        self.clock = ui.label(line, size=13, color=ui.MUTED)
+        self.clock.configure(text=datetime.now().strftime('%m / %d     %H:%M:%S'))
+        self.clock.pack(side='right')
+        self.grid_host = tk.Frame(self.content, bg=ui.BG)
+        self.grid_host.pack(fill='x')
+        self.notice_label = ui.label(
+            self.content, textvariable=self.notice_text, size=13, color='#ffd493', wraplength=426
+        )
+        self.notice_divider = ui.divider(self.content)
+        self.notice_divider.pack(fill='x', pady=(10, 9), padx=3)
+        self.notice_trace = self.notice_text.trace_add('write', self._update_notice_banner)
+        self._update_notice_banner()
+        row = tk.Frame(self.content, bg=ui.BG)
+        row.pack(fill='x')
+        ui.Button(row, '管理狀態', self.open_manager, 244, 48, 'primary', '\ue70f').pack(side='left')
+        ui.Button(row, '連接 USB', self.connect, 190, 48, icon='\ue88e').pack(side='right')
+        bottom = tk.Frame(self.content, bg=ui.BG)
+        bottom.pack(fill='x')
+        self.startup_btn = ui.Button(bottom, '', self.handle_toggle_startup, 186, 38, 'quiet', '\ue7e8')
         self.startup_btn.pack(side='left')
         self._update_startup_label()
-        self._footer_btn(actions, '結束程式', self.close).pack(side='right')
-        self.root.bind('<Escape>', lambda _event: self.on_window_close())
+        ui.Button(bottom, '結束程式', self.close, 108, 38, 'quiet', '\ue7e8').pack(side='right')
+        self.root.bind('<Escape>', lambda e: self.on_window_close())
 
     def _update_startup_label(self):
-        state = '已開啟' if is_startup_enabled(APP_NAME) else '已關閉'
-        self.startup_btn.configure(text=f'開機自動啟動 · {state}')
-
-    def _footer_btn(self, parent, text: str, command):
-        return tk.Button(
-            parent, text=text, command=command, relief='flat', overrelief='flat',
-            borderwidth=0, bg=self.BUTTON, fg=self.TEXT,
-            activebackground=self.HOVER, activeforeground=self.ACCENT,
-            highlightthickness=1, highlightbackground=self.BORDER, highlightcolor=self.ACCENT,
-            font=(self.FONT, 9, 'bold'), padx=8, pady=3, cursor='hand2',
-        )
+        on = is_startup_enabled(APP_NAME)
+        self.startup_btn.icon = '\ue73e' if on else '\ue739'
+        self.startup_btn.text = '開機自動啟動 · ' + ('開啟' if on else '關閉')
+        self.startup_btn.draw()
 
     def _update_notice_banner(self, *_):
         msg = self.notice_text.get().strip()
@@ -377,6 +493,8 @@ class App:
             self.notice_label.pack(fill='x', pady=(6, 0), before=self.notice_divider)
         elif not msg and packed:
             self.notice_label.pack_forget()
+        if self.root.winfo_viewable():
+            self.root.after_idle(self._fit_window_geometry)
 
     def set_notice(self, message: str, duration_ms: int = 5000):
         if self._notice_after_id is not None:
@@ -393,76 +511,55 @@ class App:
         for child in self.grid_host.winfo_children():
             child.destroy()
         self.buttons.clear()
-        self.button_frames.clear()
-        self._grid_canvas = None
-        self._grid_scrollbar = None
-        self._grid_window_id = None
-
-        use_scroll = len(self.statuses) > 12
-        if use_scroll:
-            canvas = tk.Canvas(self.grid_host, bg=self.BG, highlightthickness=0, bd=0)
-            sb = tk.Scrollbar(self.grid_host, orient='vertical', command=canvas.yview)
-            canvas.configure(yscrollcommand=sb.set)
-            canvas.pack(side='left', fill='both', expand=True)
-            sb.pack(side='right', fill='y')
-            grid = tk.Frame(canvas, bg=self.BG)
-            win_id = canvas.create_window((0, 0), window=grid, anchor='nw')
-            grid.bind('<Configure>', lambda _e: canvas.configure(scrollregion=canvas.bbox('all')))
-            canvas.bind('<Configure>', lambda e: canvas.itemconfigure(win_id, width=e.width))
-            canvas.bind('<MouseWheel>', lambda e: canvas.yview_scroll(int(-e.delta / 120), 'units'))
-            self._grid_canvas = canvas
-            self._grid_scrollbar = sb
-            self._grid_window_id = win_id
-        else:
-            grid = tk.Frame(self.grid_host, bg=self.BG)
-            grid.pack(fill='both', expand=True)
-
-        cols = 3
-        total_rows = max(1, (len(self.statuses) + cols - 1) // cols)
-        for idx, item in enumerate(self.statuses):
-            r, c = divmod(idx, cols)
+        count = len(self.statuses)
+        rows = (count + 2) // 3
+        compact = self.config['display_mode'] == 'compact'
+        row_height = 48 if compact else 126
+        n = min(
+            4,
+            rows,
+            max(
+                1,
+                (self.root.winfo_screenheight() - 292 - (90 if self.settings_open else 0)) // row_height,
+            ),
+        )
+        host = self.grid_host
+        scroll = None
+        if rows > n:
+            scroll = tk.Canvas(host, bg=self.BG, height=n * row_height, width=1, highlightthickness=0)
+            bar = ttk.Scrollbar(host, command=scroll.yview)
+            bar.pack(side='right', fill='y')
+            scroll.pack(fill='x', expand=True)
+            scroll.configure(yscrollcommand=bar.set, yscrollincrement=row_height)
+            host = tk.Frame(scroll, bg=self.BG)
+            win = scroll.create_window(0, 0, anchor='nw', window=host)
+            host.bind('<Configure>', lambda e: scroll.configure(scrollregion=scroll.bbox('all')))
+            scroll.bind('<Configure>', lambda e: scroll.itemconfigure(win, width=e.width))
+        for i in range(3):
+            host.columnconfigure(i, weight=1, uniform='col')
+        for i, item in enumerate(self.statuses):
             sid = item['id']
-            label = item['name']
-            outer = tk.Frame(grid, bg=self.SHADOW, padx=0, pady=0)
-            outer.grid(row=r, column=c, sticky='nsew', padx=2, pady=3)
-            edge = tk.Frame(outer, bg=self.BORDER, padx=1, pady=1)
-            edge.pack(fill='both', expand=True, pady=(0, 3))
-            btn = tk.Button(
-                edge, text=label, font=(self.FONT, 10, 'bold'),
-                relief='flat', overrelief='flat', borderwidth=0,
-                highlightthickness=0, takefocus=True,
-                padx=3, pady=5, cursor='hand2',
-                command=lambda s_id=sid: self.select(s_id),
-            )
-            btn.pack(fill='both', expand=True)
-            btn.bind('<Enter>', lambda _e, s_id=sid, b=btn: self.paint_button(b, s_id, True))
-            btn.bind('<Leave>', lambda _e, s_id=sid, b=btn: self.paint_button(b, s_id))
-            btn.bind('<FocusIn>', lambda _e, s_id=sid, b=btn: self.paint_button(b, s_id))
-            btn.bind('<FocusOut>', lambda _e, s_id=sid, b=btn: self.paint_button(b, s_id))
+
+            def choose(key=sid):
+                self.select(key)
+
+            if compact:
+                btn = ui.Button(host, item['name'], choose, 1, row_height)
+            else:
+                btn = ui.StatusTile(
+                    host, item['name'], choose, self.store.resolve_image_path(item), row_height
+                )
+            btn.grid(row=i // 3, column=i % 3, sticky='ew', padx=1)
+            if scroll:
+                btn.bind('<MouseWheel>', lambda e: scroll.yview_scroll(-1 if e.delta > 0 else 1, 'units'))
+                btn.bind('<FocusIn>', lambda e, r=i // 3: scroll.yview_moveto(r / rows), add='+')
             self.buttons.append((sid, btn))
-            self.button_frames[btn] = (outer, edge)
-
-        for c in range(cols):
-            grid.columnconfigure(c, weight=1, uniform='status')
-        for r in range(total_rows):
-            grid.rowconfigure(r, weight=1, uniform='status')
-
         self.paint_buttons()
 
     def _fit_window_geometry(self):
         self.root.update_idletasks()
-        rows = max(1, (len(self.statuses) + 2) // 3)
-        visible_rows = min(rows, 4)
-        min_w = 340
-        min_h = max(210, 104 + visible_rows * 36)
-        req_w = max(min_w, self.root.winfo_reqwidth())
-        req_h = max(min_h, self.root.winfo_reqheight())
-        if len(self.statuses) > 12:
-            req_h = max(min_h, 310)
-        req_h = max(req_h, min_h + 42)
-        self.popup_size = (req_w, req_h)
-        self.root.geometry(f'{req_w}x{req_h}')
-        self.root.minsize(min_w, min_h)
+        self.popup_size = (474, self.root.winfo_reqheight())
+        self.root.geometry(f'474x{self.popup_size[1]}')
 
     def refresh_usb_indicator(self, *_):
         message = self.device_message.get()
@@ -486,27 +583,13 @@ class App:
         details.append(f'設定檔位置：{self.store.prefs_path}')
         messagebox.showinfo('Pixel Cat Status', '\n'.join(details), parent=self.root)
 
-    def paint_button(self, btn: tk.Button, status_id: str, hover: bool = False):
-        active = status_id == self.active_status_id
-        bg = (self.ACCENT_HOVER if hover else self.ACCENT) if active else (self.HOVER if hover else self.BUTTON)
-        fg = self.INK if active else self.TEXT
-        outer, edge = self.button_frames[btn]
-        outer.configure(bg=self.ACTIVE_SHADOW if active else self.SHADOW)
-        focused = False
-        try:
-            focused = self.root.focus_get() == btn
-        except Exception:
-            pass
-        edge.configure(bg=self.ACTIVE_BORDER if active else (self.ACCENT if hover or focused else self.BORDER))
-        btn.configure(
-            bg=bg, fg=fg,
-            activebackground=self.ACCENT_HOVER if active else self.HOVER,
-            activeforeground=fg,
-        )
-
     def paint_buttons(self):
         for sid, btn in self.buttons:
-            self.paint_button(btn, sid)
+            btn.set_state('active', sid == self.active_status_id)
+        name = self.state
+        self.current_label.configure(
+            text='目前狀態   ·   ' + (name if len(name) <= 15 else name[:14] + '…')
+        )
 
     def select(self, status_id_or_name: str):
         target = next(
@@ -575,7 +658,7 @@ class App:
 
     def _tray_title(self):
         # NOTIFYICONDATAW.szTip holds 128 UTF-16 units including the terminator.
-        tip = f'Pixel Cat Status · {self.state}'
+        tip = f'Pixel Cat Status Tray · {self.state}'
         return tip.encode('utf-16-le')[:254].decode('utf-16-le', errors='ignore')
 
     def _refresh_tray_title(self):
@@ -585,16 +668,32 @@ class App:
     def start_tray(self):
         try:
             import pystray
+
             try:
                 icon_img = load_app_icon(64)
             except Exception:
                 icon_img = Image.new('RGB', (64, 64), '#233b44')
                 icon_d = ImageDraw.Draw(icon_img)
-                icon_d.polygon([(11, 26), (13, 9), (26, 19), (38, 19), (51, 9), (53, 26), (52, 48), (40, 55), (23, 55), (11, 46)], fill='#e7a45e')
+                icon_d.polygon(
+                    [
+                        (11, 26),
+                        (13, 9),
+                        (26, 19),
+                        (38, 19),
+                        (51, 9),
+                        (53, 26),
+                        (52, 48),
+                        (40, 55),
+                        (23, 55),
+                        (11, 46),
+                    ],
+                    fill='#e7a45e',
+                )
                 icon_d.ellipse((23, 32, 29, 38), fill='#273447')
                 icon_d.ellipse((39, 32, 45, 38), fill='#273447')
                 icon_d.polygon([(32, 41), (29, 44), (35, 44)], fill='#c26f73')
             from pystray._util import win32
+
             commands = self.tray_commands
 
             class StatusIcon(pystray.Icon):
@@ -643,7 +742,12 @@ class App:
     def _dismiss_if_inactive(self):
         if self.is_exiting or not self.root.winfo_viewable():
             return
-        if self.root.focus_displayof() is None:
+        # The native ttk dropdown has a Tcl-only window and holds its own grab.
+        if self.root.tk.call('winfo', 'ismapped', self.theme_box._w) and self.theme_box.instate(
+            ['pressed']
+        ):
+            return
+        if not self.root.tk.call('focus', '-displayof', self.root._w):
             self.root.withdraw()
 
     def show_window(self, point=None):
@@ -654,7 +758,10 @@ class App:
             return
         self._update_startup_label()
         self._fit_window_geometry()
-        show_popup(self.root, point or cursor_position(), self.popup_size)
+        ui.chrome(self.root)
+        ui.fade(self.root, 0.985)
+        self.anchor = point or cursor_position()
+        show_popup(self.root, self.anchor, self.popup_size)
 
     def on_window_close(self):
         if self.tray_available:
@@ -706,13 +813,18 @@ class App:
 
         now = datetime.now()
         clock_key = now.strftime(CLOCK_FORMAT)
+        if getattr(self, '_last_clock', None) != clock_key:
+            self.clock.configure(text=now.strftime('%m / %d     %H:%M:%S'))
+            self._last_clock = clock_key
         render_key = (active_entry['id'], display_text, active_entry.get('image_file'))
         image_key = (render_key, self.engine._cache_key, clock_key)
         if image_key != self.last_image_key:
             self.last_image_key = image_key
 
         if self.worker and self.worker.is_alive():
-            if image_key != self._last_sent_image_key or (self.worker.needs_full_frame and not self._initial_sent):
+            if image_key != self._last_sent_image_key or (
+                self.worker.needs_full_frame and not self._initial_sent
+            ):
                 self.worker.send(
                     render_usb_display(background, display_text, now),
                     render_key,
@@ -729,7 +841,12 @@ class App:
         if self.is_exiting:
             return
         self.is_exiting = True
-        for after_id in (self._tray_after_id, self._tick_after_id, self._connect_after_id, self._notice_after_id):
+        for after_id in (
+            self._tray_after_id,
+            self._tick_after_id,
+            self._connect_after_id,
+            self._notice_after_id,
+        ):
             if after_id is not None:
                 try:
                     self.root.after_cancel(after_id)
@@ -784,7 +901,9 @@ def main():
             root = tk.Tk()
             root.withdraw()
             set_window_icon(root)
-            messagebox.showinfo('Pixel Cat Status', 'PixelCatStatus 已在執行中，請從右下角系統匣圖示開啟控制視窗。')
+            messagebox.showinfo(
+                'Pixel Cat Status', 'PixelCatStatus 已在執行中，請從右下角系統匣圖示開啟控制視窗。'
+            )
             root.destroy()
             return
     try:

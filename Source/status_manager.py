@@ -1,5 +1,8 @@
 """GUI dialog for managing statuses, images, animations and ordering."""
+
 import copy
+import ui
+from tkinter import ttk
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -22,26 +25,8 @@ from win_utils import enable_file_drop
 
 
 class StatusManagerDialog(tk.Toplevel):
-    """Pixel-console style manager for custom statuses and images/animations."""
-
-    BG = '#10151f'
-    PANEL = '#151c28'
-    BUTTON = '#202c3b'
-    BORDER = '#3a4b60'
-    SHADOW = '#080d14'
-    HOVER = '#30455b'
-    ACCENT = '#a3ef9a'
-    ACCENT_HOVER = '#c0ffb8'
-    TEXT = '#e5edf6'
-    MUTED = '#8e9eaf'
-    INK = '#142a20'
-    DANGER = '#ff8d88'
-    WARN = '#f3cf78'
-    FONT = 'Microsoft JhengHei UI'
-    MONO = 'Consolas'
-
-    PREVIEW_W = 360
-    PREVIEW_H = 240
+    BG, PANEL, TEXT, ACCENT, MUTED = ui.BG, ui.PANEL, ui.TEXT, ui.AQUA, ui.MUTED
+    PREVIEW_W, PREVIEW_H = 432, 288
 
     def __init__(self, parent, store: ConfigStore, current_config: dict, on_apply, icon_setter=None):
         super().__init__(parent)
@@ -50,7 +35,7 @@ class StatusManagerDialog(tk.Toplevel):
             self.transient(parent)
         self.grab_set()
         self.title('管理自訂狀態與圖片')
-        self.configure(bg=self.BG)
+        self.configure(bg=ui.BG)
         self.resizable(True, True)
         if icon_setter:
             icon_setter(self)
@@ -79,17 +64,17 @@ class StatusManagerDialog(tk.Toplevel):
         self.var_sync_display = tk.BooleanVar(value=True)
         self.var_overlay_preview = tk.BooleanVar(value=True)
         self.var_meta = tk.StringVar(value='')
-        self.var_dirty = tk.StringVar(value='可直接新增、編輯、排序狀態或拖曳圖片匯入')
+        self.var_dirty = tk.StringVar(value='選取左側狀態即可編輯')
 
         self._build_ui()
         self._bind_vars()
         self._select_initial_status()
 
         self.update_idletasks()
-        req_w = max(760, self.winfo_reqwidth())
-        req_h = max(560, self.winfo_reqheight())
-        self.geometry(f'{min(req_w, self.winfo_screenwidth()-40)}x{min(req_h, self.winfo_screenheight()-100)}')
-        self.minsize(720, 360)
+        self.geometry(f'{min(908,self.winfo_screenwidth()-36)}x{min(728,self.winfo_screenheight()-84)}')
+        self.minsize(798, 430)
+        ui.chrome(self)
+        ui.fade(self, 0.995)
 
         # Register native Windows drag-and-drop on dialog and preview canvas.
         enable_file_drop(self, self._on_files_dropped)
@@ -100,182 +85,155 @@ class StatusManagerDialog(tk.Toplevel):
         self.bind('<Destroy>', self._on_destroy)
 
     def _build_ui(self):
-        root_pad = tk.Frame(self, bg=self.BG)
-        root_pad.pack(fill='both', expand=True, padx=12, pady=10)
-
-        # Top header
-        hdr = tk.Frame(root_pad, bg=self.BG)
-        hdr.pack(fill='x', pady=(0, 8))
-        tk.Label(hdr, text='STATUS MANAGER', bg=self.BG, fg=self.ACCENT,
-                 font=(self.MONO, 12, 'bold')).pack(side='left')
-        tk.Label(hdr, text='自訂狀態、圖片與動畫管理', bg=self.BG, fg=self.MUTED,
-                 font=(self.FONT, 9)).pack(side='left', padx=(8, 0))
-
-        # Fixed bottom action bar: reserve space before the expandable editor.
-        bottom = tk.Frame(root_pad, bg=self.BG)
-        bottom.pack(side='bottom', fill='x', pady=(8, 0))
-        self._make_btn(bottom, '取消', self._on_cancel).pack(side='right', padx=(6, 0))
-        self.save_button = self._make_btn(bottom, '儲存並套用', self._on_save, accent=True)
-        self.save_button.pack(side='right')
-        tk.Label(bottom, textvariable=self.var_dirty, bg=self.BG, fg=self.MUTED,
-                 font=(self.FONT, 9), anchor='w').pack(side='left', fill='x', expand=True)
-        tk.Frame(root_pad, bg=self.BORDER, height=1).pack(side='bottom', fill='x', pady=(4, 0))
-
-        body = tk.Frame(root_pad, bg=self.BG)
-        body.pack(fill='both', expand=True)
-        body.columnconfigure(0, weight=0, minsize=220)
-        body.columnconfigure(1, weight=1)
-        body.rowconfigure(0, weight=1)
-
-        # Left column: Status list + order/add/delete controls
-        left = tk.Frame(body, bg=self.PANEL, highlightbackground=self.BORDER, highlightthickness=1)
-        left.grid(row=0, column=0, sticky='nsew', padx=(0, 10))
-        left_inner = tk.Frame(left, bg=self.PANEL)
-        left_inner.pack(fill='both', expand=True, padx=8, pady=8)
-
-        tk.Label(left_inner, text='狀態列表', bg=self.PANEL, fg=self.TEXT,
-                 font=(self.FONT, 10, 'bold'), anchor='w').pack(fill='x', pady=(0, 6))
-
-        list_wrap = tk.Frame(left_inner, bg=self.BORDER, padx=1, pady=1)
-        list_wrap.pack(fill='both', expand=True)
-        self.listbox = tk.Listbox(
-            list_wrap,
-            bg=self.BG,
-            fg=self.TEXT,
-            selectbackground=self.ACCENT,
-            selectforeground=self.INK,
-            activestyle='none',
-            borderwidth=0,
-            highlightthickness=0,
-            exportselection=False,
-            font=(self.FONT, 10),
-        )
-        sb = tk.Scrollbar(list_wrap, orient='vertical', command=self.listbox.yview)
-        self.listbox.configure(yscrollcommand=sb.set)
-        self.listbox.pack(side='left', fill='both', expand=True)
-        sb.pack(side='right', fill='y')
-        self.listbox.bind('<<ListboxSelect>>', self._on_list_select)
-
-        btn_row1 = tk.Frame(left_inner, bg=self.PANEL)
-        btn_row1.pack(fill='x', pady=(8, 4))
-        self._make_btn(btn_row1, '+ 新增狀態', self._add_status, accent=True).pack(
-            side='left', fill='x', expand=True, padx=(0, 3))
-        self._make_btn(btn_row1, '刪除', self._delete_status, danger=True).pack(
-            side='left', fill='x', expand=True, padx=(3, 0))
-
-        btn_row2 = tk.Frame(left_inner, bg=self.PANEL)
-        btn_row2.pack(fill='x', pady=(0, 6))
-        self._make_btn(btn_row2, '▲ 上移', lambda: self._move_status(-1)).pack(
-            side='left', fill='x', expand=True, padx=(0, 3))
-        self._make_btn(btn_row2, '▼ 下移', lambda: self._move_status(1)).pack(
-            side='left', fill='x', expand=True, padx=(3, 0))
-
-
-        # Right column: Editor + Preview
-        right = tk.Frame(body, bg=self.PANEL, highlightbackground=self.BORDER, highlightthickness=1)
-        right.grid(row=0, column=1, sticky='nsew')
-        self.editor_canvas = tk.Canvas(right, bg=self.PANEL, highlightthickness=0, bd=0)
-        editor_scroll = tk.Scrollbar(right, orient='vertical', command=self.editor_canvas.yview)
-        editor_scroll.pack(side='right', fill='y')
-        self.editor_canvas.pack(side='left', fill='both', expand=True)
-        self.editor_canvas.configure(yscrollcommand=editor_scroll.set)
-        right_inner = tk.Frame(self.editor_canvas, bg=self.PANEL, padx=12, pady=10)
-        editor_window = self.editor_canvas.create_window(0, 0, anchor='nw', window=right_inner)
-        right_inner.bind('<Configure>', lambda _e: self.editor_canvas.configure(scrollregion=self.editor_canvas.bbox('all')))
-        self.editor_canvas.bind('<Configure>', lambda e: self.editor_canvas.itemconfigure(editor_window, width=e.width))
-        def wheel(event):
-            if event.num == 4:
-                units = -1
-            elif event.num == 5:
-                units = 1
-            else:
-                units = -1 if event.delta > 0 else 1
-            self.editor_canvas.yview_scroll(units * 3, 'units')
-            return 'break'
-        self._editor_wheel = wheel
-
-
-        form = tk.Frame(right_inner, bg=self.PANEL)
-        form.pack(fill='x')
-        form.columnconfigure(1, weight=1)
-
-        tk.Label(form, text='狀態名稱', bg=self.PANEL, fg=self.TEXT,
-                 font=(self.FONT, 9, 'bold')).grid(row=0, column=0, sticky='w', pady=4, padx=(0, 8))
-        self.entry_name = tk.Entry(
-            form, textvariable=self.var_name, bg=self.BG, fg=self.TEXT,
-            insertbackground=self.ACCENT, relief='flat',
-            highlightbackground=self.BORDER, highlightcolor=self.ACCENT, highlightthickness=1,
-            font=(self.FONT, 10),
-        )
-        self.entry_name.grid(row=0, column=1, sticky='ew', pady=4, ipady=3)
-
-        tk.Label(form, text='螢幕顯示文字', bg=self.PANEL, fg=self.TEXT,
-                 font=(self.FONT, 9, 'bold')).grid(row=1, column=0, sticky='w', pady=4, padx=(0, 8))
-        disp_row = tk.Frame(form, bg=self.PANEL)
-        disp_row.grid(row=1, column=1, sticky='ew', pady=4)
-        self.entry_display = tk.Entry(
-            disp_row, textvariable=self.var_display, bg=self.BG, fg=self.TEXT,
-            insertbackground=self.ACCENT, relief='flat',
-            highlightbackground=self.BORDER, highlightcolor=self.ACCENT, highlightthickness=1,
-            font=(self.FONT, 10),
-        )
-        self.entry_display.pack(side='left', fill='x', expand=True, ipady=3)
-        tk.Checkbutton(
-            disp_row, text='同步名稱', variable=self.var_sync_display,
-            command=self._on_sync_toggle,
-            bg=self.PANEL, fg=self.MUTED, selectcolor=self.BG,
-            activebackground=self.PANEL, activeforeground=self.TEXT,
-            font=(self.FONT, 9), cursor='hand2',
-        ).pack(side='left', padx=(8, 0))
-
-        # Preview & Drop Zone
-        tk.Frame(right_inner, bg=self.BORDER, height=1).pack(fill='x', pady=(8, 8))
-        prev_hdr = tk.Frame(right_inner, bg=self.PANEL)
-        prev_hdr.pack(fill='x', pady=(0, 4))
-        tk.Label(prev_hdr, text='即時預覽（支援拖曳 PNG / JPG / GIF 匯入）',
-                 bg=self.PANEL, fg=self.TEXT, font=(self.FONT, 9, 'bold')).pack(side='left')
-        tk.Checkbutton(
-            prev_hdr, text='疊加標籤與時鐘', variable=self.var_overlay_preview,
-            command=self._refresh_preview_frame_only,
-            bg=self.PANEL, fg=self.MUTED, selectcolor=self.BG,
-            activebackground=self.PANEL, activeforeground=self.TEXT,
-            font=(self.FONT, 9), cursor='hand2',
+        header = tk.Frame(self, bg=ui.BG)
+        header.pack(fill='x', padx=24, pady=(18, 13))
+        ui.label(header, '管理狀態', 23, bold=True).pack(side='left')
+        ui.label(
+            header,
+            'PIXEL CAT   /   ' + ui.STYLE['name'],
+            12,
+            ui.LILAC,
+            True,
         ).pack(side='right')
 
-        drop_wrap = tk.Frame(right_inner, bg=self.BORDER, padx=1, pady=1)
-        drop_wrap.pack(pady=(2, 4))
+        footer = tk.Frame(self, bg=ui.BG)
+        footer.pack(side='bottom', fill='x', padx=20, pady=(8, 14))
+        self.save_button = ui.Button(footer, '儲存並套用', self._on_save, 156, 50, 'primary', '\ue73e')
+        self.save_button.pack(side='right')
+        ui.Button(footer, '取消', self._on_cancel, 92, 50).pack(side='right', padx=8)
+        ui.label(footer, textvariable=self.var_dirty, size=13, color=ui.MUTED).pack(side='left', padx=5)
+        body = tk.Frame(self, bg=ui.BG)
+        body.pack(fill='both', expand=True, padx=16)
+        body.columnconfigure(0, minsize=260)
+        body.columnconfigure(1, weight=1)
+        body.rowconfigure(0, weight=1)
+        library = ui.Card(body)
+        library.grid(row=0, column=0, sticky='nsew', padx=(0, 9))
+        left = library.body
+        hdr = tk.Frame(left, bg=ui.PANEL)
+        hdr.pack(fill='x', pady=(4, 10), padx=4)
+        ui.label(hdr, '狀態清單', 16, bold=True).pack(side='left')
+        self.total = ui.label(hdr, size=13, color=ui.AQUA)
+        self.total.pack(side='right')
+        for pair in (
+            (
+                ('新增', self._add_status, 'primary', '\ue710'),
+                ('刪除', self._delete_status, 'danger', '\ue74d'),
+            ),
+            (
+                ('上移', lambda: self._move_status(-1), 'normal', '\ue74a'),
+                ('下移', lambda: self._move_status(1), 'normal', '\ue74b'),
+            ),
+        ):
+            row = tk.Frame(left, bg=ui.PANEL)
+            row.pack(fill='x', side='bottom')
+            for title, call, kind, icon in pair:
+                ui.Button(row, title, call, 100, 43, kind, icon).pack(side='left', fill='x', expand=True)
+        self.listbox = ttk.Treeview(left, show='tree', selectmode='browse', height=4)
+        self.listbox.column('#0', width=140, minwidth=70)
+        sb = ttk.Scrollbar(left, command=self.listbox.yview)
+        self.listbox.configure(yscrollcommand=sb.set)
+        sb.pack(side='right', fill='y', pady=(0, 9))
+        self.listbox.pack(side='left', fill='both', expand=True, pady=(0, 9))
+        self.listbox.bind('<<TreeviewSelect>>', self._on_list_select)
+        self.thumbnails = {}
+
+        detail = ui.Card(body)
+        detail.grid(row=0, column=1, sticky='nsew')
+        canvas = self.editor_canvas = tk.Canvas(
+            detail.body, width=1, height=1, bg=ui.PANEL, bd=0, highlightthickness=0
+        )
+        bar = ttk.Scrollbar(detail.body, command=canvas.yview)
+
+        def update_bar(a, b):
+            bar.set(a, b)
+            if float(b) - float(a) < 0.999:
+                if not bar.winfo_manager():
+                    bar.pack(side='right', fill='y', before=canvas)
+            else:
+                bar.pack_forget()
+
+        canvas.pack(fill='both', expand=True)
+        canvas.configure(yscrollcommand=update_bar)
+        editor = tk.Frame(canvas, bg=ui.PANEL, padx=6)
+        cid = canvas.create_window(0, 0, window=editor, anchor='nw')
+        editor.bind('<Configure>', lambda e: canvas.configure(scrollregion=canvas.bbox('all')))
+        canvas.bind('<Configure>', lambda e: canvas.itemconfigure(cid, width=e.width))
+        form = tk.Frame(editor, bg=ui.PANEL)
+        form.pack(fill='x', pady=(4, 16))
+        for i, (title, var) in enumerate(
+            [('狀態名稱', self.var_name), ('螢幕顯示文字', self.var_display)]
+        ):
+            form.columnconfigure(i, weight=1, uniform='form')
+            cell = tk.Frame(form, bg=ui.PANEL)
+            cell.grid(row=0, column=i, sticky='ew', padx=(0, 7) if not i else (7, 0))
+            head = tk.Frame(cell, bg=ui.PANEL, height=27)
+            head.pack(fill='x', pady=(0, 6))
+            head.pack_propagate(False)
+            ui.label(head, title, 14, bold=True).pack(side='left')
+            if i:
+                ttk.Checkbutton(
+                    head, text='同步名稱', variable=self.var_sync_display, command=self._on_sync_toggle
+                ).pack(side='right')
+            field = tk.Frame(
+                cell, bg=ui.BG, padx=10, pady=8, highlightthickness=1, highlightbackground=ui.BORDER
+            )
+            field.pack(fill='x')
+            entry = tk.Entry(
+                field,
+                textvariable=var,
+                bg=ui.BG,
+                fg=ui.TEXT,
+                insertbackground=ui.AQUA,
+                width=10,
+                disabledbackground=ui.BG,
+                disabledforeground=ui.MUTED,
+                relief='flat',
+                bd=0,
+                selectbackground='#365871',
+                font=(ui.FONT, -15),
+            )
+            entry.pack(fill='x')
+            entry.bind('<FocusIn>', lambda e, f=field: f.configure(highlightbackground=ui.AQUA))
+            entry.bind('<FocusOut>', lambda e, f=field: f.configure(highlightbackground=ui.BORDER))
+            if i:
+                self.entry_display = entry
+            else:
+                self.entry_name = entry
+        tk.Frame(editor, bg=ui.BORDER, height=1).pack(fill='x')
+        line = tk.Frame(editor, bg=ui.PANEL)
+        line.pack(fill='x', pady=(14, 12))
+        ui.label(line, '即時預覽', 16, bold=True).pack(side='left')
+        ttk.Checkbutton(
+            line,
+            text='疊加標籤與時鐘',
+            variable=self.var_overlay_preview,
+            command=self._refresh_preview_frame_only,
+        ).pack(side='right')
+        wrap = tk.Frame(editor, bg=ui.BG, padx=5, pady=5)
+        wrap.pack()
         self.preview_canvas = tk.Canvas(
-            drop_wrap, width=self.PREVIEW_W, height=self.PREVIEW_H,
-            bg=self.BG, highlightthickness=0, bd=0,
+            wrap, width=self.PREVIEW_W, height=self.PREVIEW_H, bg=ui.BG, bd=0, highlightthickness=0
         )
         self.preview_canvas.pack()
-
-        tk.Label(right_inner, textvariable=self.var_meta, bg=self.PANEL, fg=self.MUTED,
-                 font=(self.FONT, 9), anchor='w').pack(fill='x', pady=(2, 6))
-
-        img_btns = tk.Frame(right_inner, bg=self.PANEL)
-        img_btns.pack(fill='x')
-        self._make_btn(img_btns, '選擇圖片 / 動畫 (PNG, JPG, GIF)…', self._browse_image).pack(side='left')
-
-        def bind_editor_wheel(widget):
-            for event in ('<MouseWheel>', '<Button-4>', '<Button-5>'):
-                widget.bind(event, self._editor_wheel, add='+')
-            for child in widget.winfo_children():
-                bind_editor_wheel(child)
-        bind_editor_wheel(self.editor_canvas)
-
-    def _make_btn(self, parent, text, command, accent=False, danger=False):
-        bg = self.ACCENT if accent else self.BUTTON
-        fg = self.INK if accent else (self.DANGER if danger else self.TEXT)
-        hover = self.ACCENT_HOVER if accent else self.HOVER
-        btn = tk.Button(
-            parent, text=text, command=command,
-            bg=bg, fg=fg, activebackground=hover, activeforeground=fg,
-            relief='flat', overrelief='flat', borderwidth=0,
-            highlightthickness=1, highlightbackground=self.BORDER, highlightcolor=self.ACCENT,
-            font=(self.FONT, 9, 'bold'), padx=10, pady=4, cursor='hand2',
+        ui.label(editor, textvariable=self.var_meta, size=13, color=ui.MUTED, wraplength=425).pack(
+            pady=(8, 10)
         )
-        return btn
+        actions = tk.Frame(editor, bg=ui.PANEL)
+        actions.pack(fill='x', pady=(0, 4))
+        ui.Button(actions, '選擇圖片或動畫', self._browse_image, 180, 48, icon='\ue8b9').pack(side='left')
+        ui.label(actions, '可拖入 PNG、JPG 或 GIF', 13, ui.MUTED).pack(side='right', padx=6)
+
+        def wheel(event):
+            if canvas.yview() != (0.0, 1.0):
+                canvas.yview_scroll(-3 if event.delta > 0 else 3, 'units')
+
+        def bind_all_children(widget):
+            widget.bind('<MouseWheel>', wheel, add='+')
+            for child in widget.winfo_children():
+                bind_all_children(child)
+
+        bind_all_children(canvas)
 
     def _bind_vars(self):
         self.var_name.trace_add('write', self._on_field_edited)
@@ -291,21 +249,32 @@ class StatusManagerDialog(tk.Toplevel):
         self._select_index(idx)
 
     def _refresh_listbox(self):
-        self.listbox.delete(0, 'end')
-        for idx, item in enumerate(self.working_statuses):
-            path = self.store.resolve_image_path(item)
-            prefix = f'{idx + 1}. '
-            suffix = '' if path.is_file() else ' [缺圖]'
-            self.listbox.insert('end', f"{prefix}{item['name']}{suffix}")
+        self.listbox.delete(*self.listbox.get_children())
+        self.thumbnails.clear()
+        self.total.configure(text=f'{len(self.working_statuses)} 個')
+        for idx in range(len(self.working_statuses)):
+            self.listbox.insert('', 'end', iid=str(idx))
+            self._update_row(idx)
+
+    def _update_row(self, idx):
+        item = self.working_statuses[idx]
+        path = self.store.resolve_image_path(item)
+        name = item['name'] if path.is_file() else item['name'] + ' [缺圖]'
+        cached = self.thumbnails.get(idx)
+        if not cached or cached[0] != path:
+            art = ui.photo(path, (36, 28))
+            art.putalpha(ui.mask(36, 28, 6))
+            self.thumbnails[idx] = (path, ImageTk.PhotoImage(art, master=self))
+        self.listbox.item(str(idx), text='   ' + name, image=self.thumbnails[idx][1])
 
     def _select_index(self, idx: int):
         if not self.working_statuses:
             return
         idx = max(0, min(idx, len(self.working_statuses) - 1))
         self._selected_index = idx
-        self.listbox.selection_clear(0, 'end')
-        self.listbox.selection_set(idx)
-        self.listbox.see(idx)
+        self.listbox.selection_set(str(idx))
+        self.listbox.focus(str(idx))
+        self.listbox.see(str(idx))
         self._load_selected_into_fields()
 
     def _current_item(self) -> dict | None:
@@ -321,7 +290,7 @@ class StatusManagerDialog(tk.Toplevel):
         try:
             name = item.get('name', '')
             disp = item.get('display_text', name)
-            sync = (disp == name)
+            sync = disp == name
             self.var_name.set(name)
             self.var_sync_display.set(sync)
             self.var_display.set(disp)
@@ -329,13 +298,14 @@ class StatusManagerDialog(tk.Toplevel):
         finally:
             self._loading_fields = False
         self._reload_preview()
+        self.editor_canvas.yview_moveto(0)
 
     def _mark_dirty(self):
         self._dirty = True
-        self.var_dirty.set('有未儲存的變更（點擊「儲存並套用」立即生效）')
+        self.var_dirty.set('有未儲存的變更')
 
     def _on_list_select(self, _event=None):
-        sel = self.listbox.curselection()
+        sel = self.listbox.selection()
         if not sel:
             return
         idx = int(sel[0])
@@ -389,12 +359,7 @@ class StatusManagerDialog(tk.Toplevel):
     def _refresh_listbox_row(self, idx: int):
         if not (0 <= idx < len(self.working_statuses)):
             return
-        item = self.working_statuses[idx]
-        path = self.store.resolve_image_path(item)
-        suffix = '' if path.is_file() else ' [缺圖]'
-        self.listbox.delete(idx)
-        self.listbox.insert(idx, f'{idx + 1}. {item["name"]}{suffix}')
-        self.listbox.selection_set(idx)
+        self._update_row(idx)
 
     def _add_status(self):
         new_id = self.store.new_status_id()
@@ -527,21 +492,21 @@ class StatusManagerDialog(tk.Toplevel):
         path = self.store.resolve_image_path(item)
         try:
             frames, durations, meta = load_fitted_frames(
-                path, W, H,
+                path,
+                W,
+                H,
                 stabilize_background=self.original_config.get('stable_background', True),
             )
             self._preview_frames = frames
             self._preview_durations = durations
             sw, sh = meta['source_size']
-            self.var_meta.set(
-                f"格式: {meta['format']} ({meta['frame_count']} 幀) · 原圖: {sw}×{sh}"
-            )
+            self.var_meta.set(f"{meta['format']}    ·    {sw} × {sh} px    ·    {meta['frame_count']} 幀")
         except Exception as exc:
             label = item.get('display_text') or item.get('name', '')
             self._preview_frames = [make_error_image(label, str(exc))]
             self._preview_durations = [500]
             self.var_meta.set(f'圖片錯誤：{exc}')
-        self._show_preview_frame(0)
+        self._show_preview_frame(0, transition=True)
 
     def _refresh_preview_frame_only(self):
         if not self._preview_frames:
@@ -549,7 +514,7 @@ class StatusManagerDialog(tk.Toplevel):
         self._stop_preview_timer()
         self._show_preview_frame(self._preview_index % len(self._preview_frames))
 
-    def _show_preview_frame(self, idx: int):
+    def _show_preview_frame(self, idx: int, transition=False):
         self._stop_preview_timer()
         if not self._preview_frames or not self.winfo_exists():
             return
@@ -563,14 +528,31 @@ class StatusManagerDialog(tk.Toplevel):
             disp = (item.get('display_text') or item.get('name') or '').strip()
             frame = render_usb_display(frame, disp, datetime.now())
         thumb = frame.resize((self.PREVIEW_W, self.PREVIEW_H), Image.Resampling.NEAREST)
-        photo = ImageTk.PhotoImage(thumb, master=self.preview_canvas)
-        self._preview_photo = photo
-        self.preview_canvas.delete('all')
-        self.preview_canvas.create_image(0, 0, anchor='nw', image=photo)
+        old = getattr(self, '_last_thumb', None)
+        self._last_thumb = thumb
+        if transition and old and ui.ANIMATE and self.winfo_viewable():
+
+            def dissolve(n):
+                self._draw_frame(Image.blend(old, thumb, n / 6))
+                if n < 6:
+                    self._preview_after_id = self.after(18, lambda: dissolve(n + 1))
+                else:
+                    self._show_preview_frame(0)
+
+            dissolve(1)
+            return
+        self._draw_frame(thumb)
+        if len(self._preview_frames) == 1 and self.var_overlay_preview.get():
+            self._preview_after_id = self.after(1000, lambda: self._show_preview_frame(0))
 
         if len(self._preview_frames) > 1:
             dur = self._preview_durations[idx] if idx < len(self._preview_durations) else 100
             self._preview_after_id = self.after(dur, lambda: self._show_preview_frame(idx + 1))
+
+    def _draw_frame(self, frame):
+        self._preview_photo = ImageTk.PhotoImage(frame, master=self.preview_canvas)
+        self.preview_canvas.delete('all')
+        self.preview_canvas.create_image(0, 0, anchor='nw', image=self._preview_photo)
 
     def _on_save(self):
         if not self.working_statuses:
@@ -581,7 +563,9 @@ class StatusManagerDialog(tk.Toplevel):
         for idx, item in enumerate(self.working_statuses):
             name = str(item.get('name') or '').strip()
             if not name:
-                messagebox.showwarning('欄位不可為空', f'第 {idx + 1} 個狀態的「狀態名稱」不能為空。', parent=self)
+                messagebox.showwarning(
+                    '欄位不可為空', f'第 {idx + 1} 個狀態的「狀態名稱」不能為空。', parent=self
+                )
                 self._select_index(idx)
                 self.entry_name.focus_set()
                 return

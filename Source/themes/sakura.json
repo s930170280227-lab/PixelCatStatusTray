@@ -1,0 +1,20 @@
+{
+  "name": "櫻花",
+  "base": "glass",
+  "background": "#201522",
+  "panel": "#301f33",
+  "border": "#68425a",
+  "text": "#fff1f7",
+  "muted": "#dbb8d0",
+  "accent": "#ffb2ce",
+  "secondary": "#dab4ff",
+  "ink": "#351629",
+  "button": "#482940",
+  "button_end": "#35223e",
+  "gradient_start": "#ffb6ce",
+  "gradient_end": "#d6adff",
+  "selected": "#683954",
+  "selected_end": "#4d335c",
+  "radius": 16,
+  "opacity": 0.98
+}

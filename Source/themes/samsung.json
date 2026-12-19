@@ -1,0 +1,21 @@
+{
+  "name": "SAMSUNG",
+  "base": "glass",
+  "ornament": "orbit",
+  "radius": 18,
+  "opacity": 0.99,
+  "background": "#080f22",
+  "panel": "#121e3b",
+  "border": "#314e83",
+  "text": "#f5f9ff",
+  "muted": "#a5bfe9",
+  "accent": "#94d9ff",
+  "secondary": "#849fff",
+  "ink": "#071c43",
+  "button": "#1a3162",
+  "button_end": "#112147",
+  "gradient_start": "#a6e9ff",
+  "gradient_end": "#7296ff",
+  "selected": "#204e97",
+  "selected_end": "#1b3679"
+}
