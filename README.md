@@ -7,6 +7,10 @@ A lightweight, portable Windows application for switching statuses from the syst
 > Prefer a desktop window? [PixelCatStatus](https://github.com/s930170280227-lab/PixelCatStatus) displays all status buttons when the application starts.
 >
 > 想在啟動時直接顯示所有狀態按鈕？可使用 [PixelCatStatus 視窗版](https://github.com/s930170280227-lab/PixelCatStatus)。
+>
+> [PixelCatRust](https://github.com/s930170280227-lab/PixelCatRust) is the Rust tray edition with five built-in themes and image or text buttons.
+>
+> 另有 [PixelCatRust 系統匣版](https://github.com/s930170280227-lab/PixelCatRust)，以 Rust 開發，內建五款造型，支援圖片與文字按鈕。
 
 **[下載 ZIP · Download](https://github.com/s930170280227-lab/PixelCatStatusTray/archive/refs/heads/main.zip)** · [繁體中文](#繁體中文) · [English](#english) · [自訂造型](#自訂造型) · [Custom themes](#custom-themes) · [Source](Source/) · [Ko-fi](https://ko-fi.com/cyu194)
 
