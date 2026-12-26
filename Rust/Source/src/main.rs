@@ -726,7 +726,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     TrayIconEvent::set_event_handler(Some(move |e| {
         if let TrayIconEvent::Click {
             button_state: MouseButtonState::Up,
-            button: tray_icon::MouseButton::Left | tray_icon::MouseButton::Right,
+            button: tray_icon::MouseButton::Right,
             rect,
             ..
         } = e
@@ -785,22 +785,26 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         let weak = p.as_weak();
         p.set_usb("USB 未連線".into());
         // Simulate the Windows tray notification only on this thread's tray-icon window.
-        unsafe extern "system" fn notify_test_tray(h: HWND, _: isize) -> i32 {
+        unsafe extern "system" fn notify_test_tray(h: HWND, message: isize) -> i32 {
             let mut class = [0u16; 64];
             let n = GetClassNameW(h, class.as_mut_ptr(), 64);
             if String::from_utf16_lossy(&class[..n as usize]) == "tray_icon_app" {
-                PostMessageW(h, 6002, 0, WM_RBUTTONUP as isize);
+                PostMessageW(h, 6002, 0, message);
                 return 0;
             }
             1
         }
-        unsafe {
-            EnumThreadWindows(
-                windows_sys::Win32::System::Threading::GetCurrentThreadId(),
-                Some(notify_test_tray),
-                0,
-            );
+        fn tray_click(message: u32) {
+            unsafe {
+                EnumThreadWindows(
+                    windows_sys::Win32::System::Threading::GetCurrentThreadId(),
+                    Some(notify_test_tray),
+                    message as isize,
+                );
+            }
         }
+        tray_click(WM_LBUTTONUP);
+        let check_hidden = std::cell::Cell::new(true);
         fn click(p: &Panel, x: f32, y: f32) {
             use slint::platform::{PointerEventButton, WindowEvent};
             let position = slint::LogicalPosition::new(x, y);
@@ -831,12 +835,21 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             std::time::Duration::from_millis(240),
             move || {
                 let p = weak.unwrap();
+                if check_hidden.replace(false) {
+                    assert!(!p.window().is_visible(), "left-click opened the tray panel");
+                    tray_click(WM_RBUTTONUP);
+                    return;
+                }
                 let n = step.get();
                 step.set(n + 1);
                 assert!(
                     p.window().is_visible(),
                     "tray panel was not opened at step {n}"
                 );
+                if n == 0 {
+                    // The next timer tick must still find the panel visible.
+                    tray_click(WM_LBUTTONUP);
+                }
                 {
                     let h = panel_hwnd(&p).expect("native panel");
                     unsafe {
@@ -964,13 +977,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     8..=27 => {
                         p.hide().unwrap();
-                        unsafe {
-                            EnumThreadWindows(
-                                windows_sys::Win32::System::Threading::GetCurrentThreadId(),
-                                Some(notify_test_tray),
-                                0,
-                            );
-                        }
+                        tray_click(WM_RBUTTONUP);
                     }
                     28 => {
                         p.set_s(theme(0).1);
