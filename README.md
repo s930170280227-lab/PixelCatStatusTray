@@ -1,21 +1,61 @@
 # PixelCatStatus Tray
 
-A lightweight, portable Windows app for switching your status from the system tray and displaying a picture, status label and clock on a 3.5-inch USB screen.
+在 Windows 系統匣切換狀態，讓桌上的 USB 小螢幕顯示像素貓、狀態文字和時間。
 
-輕量、免安裝的 Windows 系統匣工具。右鍵點選貓咪圖示即可切換狀態，在 3.5 吋 USB 副螢幕顯示圖片、狀態文字與時鐘。
+Switch your status from the Windows system tray. A pixel cat, your status and a clock appear on your USB display.
 
-**[下載兩款系統匣版 · Download both tray editions](https://github.com/s930170280227-lab/PixelCatStatusTray/archive/refs/heads/main.zip)** · [Ko-fi](https://ko-fi.com/cyu194)
+<p align="center">
+  <img src="Rust/previews/lcd.png" width="480" alt="USB 副螢幕預覽，工作中的像素貓、日期與時鐘">
+</p>
+
+**[下載 ZIP · Download](https://github.com/s930170280227-lab/PixelCatStatusTray/archive/refs/heads/main.zip)** · [繁體中文](#繁體中文) · [English](#english) · [Ko-fi](https://ko-fi.com/cyu194)
 
 | Python 系統匣版 · Python Tray | Rust 系統匣版 · Rust Tray |
 | :---: | :---: |
-| ![Python Soft UI](.github/soft.png) | ![Rust Pulse](Rust/previews/pulse-images.png) |
+| ![Python 柔光 Soft UI](.github/soft.png) | ![Rust 浮島 Pulse](Rust/previews/pulse-images.png) |
+| 可自訂造型配色 · Editable JSON themes | 內建五款造型 · Five built-in themes |
+| 右鍵開啟 · Right-click | 左鍵或右鍵開啟 · Left- or right-click |
 | `Windows/PixelCatStatusTray.exe` | `Rust/Windows/PixelCatRust.exe` |
 | [使用說明 · Guide](Python.md) · [原始碼 · Source](Source/) | [使用說明 · Guide](Rust/README.md) · [原始碼 · Source](Rust/Source/) |
 
-解壓縮後選一款系統匣版執行。兩款皆內建九種狀態，支援自訂圖片、文字和動態 GIF。
+## 繁體中文
 
-Extract the ZIP and run either tray app. Both include nine statuses and support custom images, text and animated GIFs.
+### 主要功能
 
-[Python 視窗版 · Python window edition](https://github.com/s930170280227-lab/PixelCatStatus) 另行下載，啟動後直接顯示主視窗。The separate window edition opens the main window at startup.
+- 滑鼠移到系統匣的貓咪圖示，就能看到目前狀態。
+- 內建九張像素貓插圖。去開會前點「開會中」，回到座位再切回「工作中」。
+- 在「管理狀態」新增或排序常用選項，替每個狀態設定文字和圖片。支援 PNG、JPEG 和動態 GIF。
+- 切換面板可選圖片或文字按鈕，支援登入 Windows 時自動啟動。
 
-[GPL-3.0-or-later](LICENSE) · [問題回報 · Issues](https://github.com/s930170280227-lab/PixelCatStatusTray/issues)
+### 開始使用
+
+適用於 Windows 10／11 和 3.5 吋 Turing Smart Screen（480 × 320）。Python 版對應 `USB35INCHIPSV2`，Rust 版適用於 x64 和 Rev A 螢幕。
+
+1. 接上 USB 副螢幕，下載並解壓縮 ZIP。
+2. 從上表選一款執行，保留執行檔旁的資料夾。
+3. 在工作列右下角找到貓咪圖示，按右鍵選擇狀態。找不到圖示時，展開隱藏的圖示。
+
+兩款各自儲存設定和圖片。換用另一款前，請先結束目前的程式。
+
+## English
+
+### Features
+
+- Hover over the cat in the system tray to check your current status.
+- Choose from nine pixel cat illustrations or use your own PNG, JPEG or animated GIF.
+- Add and reorder statuses, customize the text on the display and choose image or text buttons.
+- Optionally start the app when you sign in to Windows.
+
+### Getting started
+
+For Windows 10 or 11 and a 3.5-inch Turing Smart Screen (480 × 320). The Python edition targets `USB35INCHIPSV2`. The Rust edition requires x64 Windows and targets Rev A displays. The interface is in Traditional Chinese.
+
+1. Connect the USB display, download the ZIP and extract it.
+2. Run one of the executables listed above. Keep the folders beside it.
+3. Right-click the cat in the system tray and choose a status. Check the hidden icons if you don’t see it.
+
+Each edition keeps its own settings and images. Quit the current app before switching editions.
+
+---
+
+[Python 視窗版 · Window edition](https://github.com/s930170280227-lab/PixelCatStatus) · [問題回報 · Issues](https://github.com/s930170280227-lab/PixelCatStatusTray/issues) · [GPL-3.0-or-later](LICENSE)
