@@ -10,7 +10,7 @@ A portable Windows system tray app written in Rust for displaying your status on
 
 | 浮島 Pulse · Image buttons | 浮雕 Neo · Image buttons |
 | :---: | :---: |
-| ![浮島 Pulse 圖片模式](previews/pulse-images.png) | ![浮雕 Neo 圖片模式](previews/neo-images.png) |
+| ![浮島 Pulse 圖片模式](previews/pulse-images.png?v=2) | ![浮雕 Neo 圖片模式](previews/neo-images.png?v=2) |
 
 ## 繁體中文
 
@@ -28,7 +28,7 @@ A portable Windows system tray app written in Rust for displaying your status on
 
 適用於 Windows 10／11 x64 及 Turing Smart Screen 3.5 吋 Rev A（480 × 320）。下載 ZIP 並解壓縮至可寫入的資料夾，接上副螢幕，進入 [Rust/Windows](Windows/) 執行 `PixelCatRust.exe`。
 
-滑鼠移到系統匣圖示上即可查看狀態，按左鍵或右鍵開啟面板。在「[設定](previews/settings.png)」可切換造型、顯示模式及登入時啟動。
+滑鼠移到系統匣的貓咪圖示上即可查看狀態，按右鍵開啟切換面板。在「[設定](previews/settings.png)」可切換造型、顯示模式及登入時啟動。
 
 更新時請先結束程式，保留 EXE 同層的 `status_images/` 和 `settings.json`。同一台 USB 螢幕一次只能由一個版本使用。
 
@@ -48,7 +48,7 @@ Heading to a meeting, going to class, or stepping away? Click the cat in the sys
 
 For Windows 10 or 11 x64 and the 3.5-inch Turing Smart Screen Rev A (480 × 320). Extract the ZIP to a writable folder, connect the display, and run `Rust/Windows/PixelCatRust.exe`. The interface is in Traditional Chinese.
 
-Hover over the tray icon to see your status. Left-click or right-click to open the panel. Use **設定** for themes, display mode, and startup options.
+Hover over the tray icon to see your status. Right-click to open the panel. Use **設定** for themes, display mode, and startup options.
 
 Quit the app before updating and keep `status_images/` and `settings.json` beside the EXE. Run only one edition per USB display.
 

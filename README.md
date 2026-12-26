@@ -1,8 +1,8 @@
 # PixelCatStatus Tray
 
-在 Windows 系統匣切換狀態，讓桌上的 USB 小螢幕顯示像素貓、狀態文字和時間。
+在 Windows 系統匣的貓咪圖示上按右鍵，就能切換 USB 小螢幕上的像素貓和狀態文字。螢幕也會顯示日期和時間。
 
-Switch your status from the Windows system tray. A pixel cat, your status and a clock appear on your USB display.
+Right-click the cat in the Windows system tray to change the picture and status on your USB display. The date and time appear alongside them.
 
 <p align="center">
   <img src="Rust/previews/lcd.png" width="480" alt="USB 副螢幕預覽，工作中的像素貓、日期與時鐘">
@@ -12,9 +12,8 @@ Switch your status from the Windows system tray. A pixel cat, your status and a 
 
 | Python 系統匣版 · Python Tray | Rust 系統匣版 · Rust Tray |
 | :---: | :---: |
-| ![Python 柔光 Soft UI](.github/soft.png) | ![Rust 浮島 Pulse](Rust/previews/pulse-images.png) |
+| ![Python 柔光 Soft UI](.github/soft.png) | ![Rust 浮島 Pulse](Rust/previews/pulse-images.png?v=2) |
 | 可自訂造型配色 · Editable JSON themes | 內建五款造型 · Five built-in themes |
-| 右鍵開啟 · Right-click | 左鍵或右鍵開啟 · Left- or right-click |
 | `Windows/PixelCatStatusTray.exe` | `Rust/Windows/PixelCatRust.exe` |
 | [使用說明 · Guide](Python.md) · [原始碼 · Source](Source/) | [使用說明 · Guide](Rust/README.md) · [原始碼 · Source](Rust/Source/) |
 
