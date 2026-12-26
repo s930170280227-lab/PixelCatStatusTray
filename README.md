@@ -12,7 +12,7 @@ Right-click the cat in the Windows system tray to change the picture and status 
 
 | Python 系統匣版 · Python Tray | Rust 系統匣版 · Rust Tray |
 | :---: | :---: |
-| ![Python 柔光 Soft UI](.github/soft.png) | ![Rust 浮島 Pulse](Rust/previews/pulse-images.png?v=2) |
+| ![Python 柔光 Soft UI](.github/soft.png) | ![Rust 浮島 Pulse](Rust/previews/pulse-panel.png) |
 | 可自訂造型配色 · Editable JSON themes | 內建五款造型 · Five built-in themes |
 | `Windows/PixelCatStatusTray.exe` | `Rust/Windows/PixelCatRust.exe` |
 | [使用說明 · Guide](Python.md) · [原始碼 · Source](Source/) | [使用說明 · Guide](Rust/README.md) · [原始碼 · Source](Rust/Source/) |

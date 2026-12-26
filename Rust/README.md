@@ -10,7 +10,7 @@ A portable Windows system tray app written in Rust for displaying your status on
 
 | 浮島 Pulse · Image buttons | 浮雕 Neo · Image buttons |
 | :---: | :---: |
-| ![浮島 Pulse 圖片模式](previews/pulse-images.png?v=2) | ![浮雕 Neo 圖片模式](previews/neo-images.png?v=2) |
+| ![浮島 Pulse 圖片模式](previews/pulse-panel.png) | ![浮雕 Neo 圖片模式](previews/neo-panel.png) |
 
 ## 繁體中文
 
