@@ -1,0 +1,19 @@
+[package]
+name="PixelCatRust"
+version="0.1.0"
+edition="2021"
+license="GPL-3.0-or-later"
+
+[dependencies]
+serde={version="1", features=["derive"]}
+serde_json="1"
+image={version="0.25",default-features=false,features=["png","jpeg","gif","ico"]}
+serialport="4"
+windows-sys={version="0.59", features=["Win32_Foundation","Win32_Graphics_Gdi","Win32_UI_WindowsAndMessaging","Win32_UI_Shell","Win32_UI_Controls_Dialogs","Win32_UI_HiDpi","Win32_System_LibraryLoader","Win32_System_Threading","Win32_Security","Win32_System_SystemInformation","Win32_Storage_FileSystem","Win32_UI_Input_KeyboardAndMouse"]}
+slint={version="=1.13.1",default-features=false,features=["std","backend-winit","renderer-software","compat-1-2","raw-window-handle-06"]}
+tray-icon={version="0.21",default-features=false}
+rfd="0.15"
+raw-window-handle="0.6"
+[profile.release]
+strip=true
+opt-level=2

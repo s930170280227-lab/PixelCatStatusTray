@@ -1,0 +1,21 @@
+{
+  "name": "麥塊 Minecraft",
+  "base": "glass",
+  "background": "#171E1B",
+  "panel": "#28362E",
+  "border": "#A9AD9E",
+  "text": "#FFFBEF",
+  "muted": "#DED4BF",
+  "accent": "#C6FF75",
+  "secondary": "#FFCB62",
+  "ink": "#1B210F",
+  "button": "#404D46",
+  "button_end": "#404D46",
+  "gradient_start": "#C6F87B",
+  "gradient_end": "#81C647",
+  "selected": "#365E2E",
+  "selected_end": "#365E2E",
+  "radius": 0,
+  "opacity": 1,
+  "ornament": "blocks"
+}

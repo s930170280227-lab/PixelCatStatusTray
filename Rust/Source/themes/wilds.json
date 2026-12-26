@@ -1,0 +1,21 @@
+{
+  "name": "魔物獵人 荒野",
+  "base": "glass",
+  "background": "#101B1C",
+  "panel": "#203330",
+  "border": "#826F4E",
+  "text": "#fff1cf",
+  "muted": "#d2c1a0",
+  "accent": "#AAE9CF",
+  "secondary": "#ecc37d",
+  "ink": "#1f251c",
+  "button": "#293633",
+  "button_end": "#293633",
+  "gradient_start": "#f1d497",
+  "gradient_end": "#ca9953",
+  "selected": "#165246",
+  "selected_end": "#165246",
+  "radius": 6,
+  "opacity": 0.99,
+  "ornament": "wilds"
+}

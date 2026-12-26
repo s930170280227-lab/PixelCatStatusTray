@@ -16,14 +16,14 @@ BASE_DIR = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent))
 PROJECT_DIR = Path(sys.executable).resolve().parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
 
 DEFAULT_STATUS_NAMES = [
-    '今日休假',
-    '今日晚到',
     '工作中',
-    '在老師辦公室',
-    '在質譜室',
-    '在貴儀忙',
+    '開會中',
+    '上課中',
+    '自習中',
+    '外出中',
     '休息中',
-    '有事外出',
+    '通勤中',
+    '今日休假',
     '已下班',
 ]
 

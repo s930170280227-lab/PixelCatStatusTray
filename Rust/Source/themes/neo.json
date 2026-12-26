@@ -1,0 +1,15 @@
+{
+  "name": "浮雕 Neo",
+  "background": "#E6ECF4",
+  "panel": "#E6ECF4",
+  "border": "#BECDDF",
+  "text": "#25364F",
+  "muted": "#526681",
+  "accent": "#1759C4",
+  "secondary": "#93C5FD",
+  "button": "#E6ECF4",
+  "button_end": "#E6ECF4",
+  "selected": "#D2E4FF",
+  "selected_end": "#D2E4FF",
+  "radius": 16
+}

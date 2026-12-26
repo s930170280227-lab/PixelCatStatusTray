@@ -1,0 +1,15 @@
+{
+  "name": "浮島 Pulse",
+  "background": "#0C0E13",
+  "panel": "#030508",
+  "border": "#404655",
+  "text": "#F6F7FA",
+  "muted": "#ACAEB9",
+  "accent": "#71F2C3",
+  "secondary": "#83CFFF",
+  "button": "#242935",
+  "button_end": "#242935",
+  "selected": "#71F2C3",
+  "selected_end": "#71F2C3",
+  "radius": 18
+}

@@ -1,0 +1,20 @@
+{
+  "name": "經典",
+  "base": "classic",
+  "background": "#0F151D",
+  "panel": "#19232F",
+  "border": "#354355",
+  "text": "#EDF3FA",
+  "muted": "#A8B9CD",
+  "accent": "#BAF58C",
+  "secondary": "#89CCAA",
+  "ink": "#142a20",
+  "button": "#202C3A",
+  "button_end": "#202C3A",
+  "gradient_start": "#81eed6",
+  "gradient_end": "#91b9ff",
+  "selected": "#BAF58C",
+  "selected_end": "#BAF58C",
+  "radius": 10,
+  "opacity": 1
+}
