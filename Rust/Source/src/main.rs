@@ -124,7 +124,7 @@ const THEMES: [&str; 5] = ["classic", "minecraft", "wilds", "pulse", "neo"];
 
 use slint::{ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString};
 use std::{cell::RefCell, rc::Rc};
-use tray_icon::{MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
+use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 fn panel_hwnd(p: &Panel) -> Option<HWND> {
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     match p.window().window_handle().window_handle().ok()?.as_raw() {
@@ -257,6 +257,23 @@ fn reserved(name: &str) -> bool {
         Some("1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³")
     )
 }
+fn copy_status_image(src: &std::path::Path, target: &std::path::Path) -> std::io::Result<()> {
+    let mut input = fs::File::open(src)?;
+    let mut file = fs::File::create_new(target)?;
+    let result = std::io::copy(&mut input, &mut file).and_then(|_| file.sync_all());
+    drop(file);
+    // The file can change after selection. Validate the bytes we actually saved.
+    let result = result.and_then(|_| {
+        image::open(target)
+            .map(|_| ())
+            .map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidData, "圖片損毀或格式錯誤"))
+    });
+    if result.is_err() {
+        let _ = fs::remove_file(target);
+    }
+    result
+}
+
 struct State {
     config: Config,
     tx: mpsc::Sender<usb::Request>,
@@ -356,16 +373,7 @@ impl State {
                 }
                 filename = format!("{name}-{n}.{ext}")
             }
-            // Open and validate the input first. Never reserve a blank destination on a failed import.
-            let mut input = fs::File::open(src).map_err(|e| e.to_string())?;
-            let target = dir.join(&filename);
-            let mut file = fs::File::create_new(&target).map_err(|e| e.to_string())?;
-            let result = std::io::copy(&mut input, &mut file).and_then(|_| file.sync_all());
-            drop(file);
-            if let Err(e) = result {
-                let _ = fs::remove_file(target);
-                return Err(e.to_string());
-            }
+            copy_status_image(src, &dir.join(&filename)).map_err(|e| e.to_string())?;
             filename
         } else {
             old.ok_or("請先選擇圖片")?.image_file.clone()
@@ -489,6 +497,16 @@ fn outside(x: i32, y: i32, r: &RECT) -> bool {
 fn dismiss_outside(page: i32, pt: POINT, panel: &RECT, tray: &RECT) -> bool {
     page != 2 && outside(pt.x, pt.y, panel) && outside(pt.x, pt.y, tray)
 }
+fn hide_panel(panel: &Panel) {
+    // Stop native updates before hiding. Reset the page only while hidden to
+    // avoid resizing or repainting the outgoing window during focus changes.
+    WATCH.with(|timer| timer.stop());
+    if panel.hide().is_ok() {
+        panel.set_choices(false);
+        panel.set_page(0);
+    }
+}
+
 fn watch(p: slint::Weak<Panel>, h: usize, icon: tray_icon::Rect, anchor: Option<Anchor>) {
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
         GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON,
@@ -532,16 +550,14 @@ fn watch(p: slint::Weak<Panel>, h: usize, icon: tray_icon::Rect, anchor: Option<
                     let down = pressed();
                     let previous = last.replace(down);
                     let active = GetForegroundWindow() == hwnd;
-                    let lost_focus = focused.replace(active) && !active && !automated;
+                    let focus_changed = focused.replace(active) != active;
+                    let lost_focus = focus_changed && !active && !automated;
                     if (down && !previous) || lost_focus {
                         let mut pt = zeroed();
                         if GetCursorPos(&mut pt) != 0
                             && dismiss_outside(panel.get_page(), pt, &rc, &icon_rect)
                         {
-                            WATCH.with(|t| t.stop());
-                            panel.set_choices(false);
-                            panel.set_page(0);
-                            let _ = panel.hide();
+                            hide_panel(&panel);
                             return;
                         }
                     }
@@ -560,9 +576,9 @@ fn watch(p: slint::Weak<Panel>, h: usize, icon: tray_icon::Rect, anchor: Option<
                         panel.get_page() == 2,
                         expected,
                     );
-                    if geometry.replace(Some(dims)) != Some(dims)
-                        || GetWindowLongW(hwnd, GWL_STYLE) as u32 & backdrop::CAPTION_BITS != 0
-                    {
+                    let layout_changed = geometry.replace(Some(dims)) != Some(dims)
+                        || GetWindowLongW(hwnd, GWL_STYLE) as u32 & backdrop::CAPTION_BITS != 0;
+                    if layout_changed {
                         // A constraints change can resize the HWND using the monitor's
                         // scale instead of Slint's scale. Restore the physical client
                         // size before positioning the frameless panel.
@@ -585,7 +601,11 @@ fn watch(p: slint::Weak<Panel>, h: usize, icon: tray_icon::Rect, anchor: Option<
                             }
                         }
                         backdrop::apply(hwnd, &panel);
+                    }
+                    // Repaint when Explorer takes focus, even if the size is unchanged.
+                    if layout_changed || focus_changed {
                         force_full_repaint(&panel);
+                        InvalidateRect(hwnd, null_mut(), 0);
                         panel.window().request_redraw();
                     }
                 }
@@ -726,17 +746,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     TrayIconEvent::set_event_handler(Some(move |e| {
         if let TrayIconEvent::Click {
             button_state: MouseButtonState::Up,
-            button: tray_icon::MouseButton::Right,
+            button: button @ (MouseButton::Left | MouseButton::Right),
             rect,
             ..
         } = e
         {
             let _ = weak.upgrade_in_event_loop(move |p| {
-                p.set_choices(false);
                 if p.window().is_visible() {
-                    let _ = p.hide();
-                } else {
-                    p.set_page(0);
+                    hide_panel(&p);
+                } else if button == MouseButton::Right {
                     popup(&p, rect)
                 }
             });
@@ -744,7 +762,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }));
     let weak = p.as_weak();
     p.window().on_close_requested(move || {
-        let _ = weak.unwrap().hide();
+        hide_panel(&weak.unwrap());
         slint::CloseRequestResponse::KeepWindowShown
     });
     let st = state.clone();
@@ -836,7 +854,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             move || {
                 let p = weak.unwrap();
                 if check_hidden.replace(false) {
-                    assert!(!p.window().is_visible(), "left-click opened the tray panel");
+                    assert!(!p.window().is_visible(), "tray panel should be hidden");
+                    assert!(!WATCH.with(|timer| timer.running()));
+                    assert_eq!(p.get_page(), 0);
+                    assert!(!p.get_choices());
                     tray_click(WM_RBUTTONUP);
                     return;
                 }
@@ -846,10 +867,6 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     p.window().is_visible(),
                     "tray panel was not opened at step {n}"
                 );
-                if n == 0 {
-                    // The next timer tick must still find the panel visible.
-                    tray_click(WM_LBUTTONUP);
-                }
                 {
                     let h = panel_hwnd(&p).expect("native panel");
                     unsafe {
@@ -943,12 +960,19 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     || (73..=95).contains(&n)
                 {
                     let shot = p.window().take_snapshot().unwrap();
+                    // The Windows software backend leaves the fourth byte unused.
+                    // Export the opaque panel as RGB, never as all-transparent RGBA.
+                    let rgb: Vec<u8> = shot
+                        .as_bytes()
+                        .chunks_exact(4)
+                        .flat_map(|pixel| pixel[..3].iter().copied())
+                        .collect();
                     image::save_buffer(
                         format!("test-{n}.png"),
-                        shot.as_bytes(),
+                        &rgb,
                         shot.width(),
                         shot.height(),
-                        image::ColorType::Rgba8,
+                        image::ColorType::Rgb8,
                     )
                     .unwrap();
                 }
@@ -976,8 +1000,18 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                         p.set_usb("已連線  COM3".into());
                     }
                     8..=27 => {
-                        p.hide().unwrap();
-                        tray_click(WM_RBUTTONUP);
+                        // Check real tray events, then compare the reopened Win32
+                        // surface with the reference on the next visible tick.
+                        let rapid = (10..20).contains(&n);
+                        check_hidden.set(!rapid);
+                        if n == 26 {
+                            p.set_page(1);
+                            p.set_choices(true);
+                        }
+                        tray_click(if n == 27 { WM_RBUTTONUP } else { WM_LBUTTONUP });
+                        if rapid {
+                            tray_click(WM_RBUTTONUP);
+                        }
                     }
                     28 => {
                         p.set_s(theme(0).1);
@@ -1229,6 +1263,35 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     drop(state);
     let _ = worker.join();
     Ok(())
+}
+#[test]
+fn import_checks_the_saved_copy_and_never_overwrites() {
+    let dir = std::env::temp_dir().join(format!(
+        "pixel-cat-import-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir(&dir).unwrap();
+    let src = dir.join("source.png");
+    let dest = dir.join("saved.png");
+    fs::write(&src, b"broken").unwrap();
+    assert_eq!(
+        copy_status_image(&src, &dest).unwrap_err().kind(),
+        std::io::ErrorKind::InvalidData
+    );
+    assert!(!dest.exists());
+    image::RgbImage::new(2, 2).save(&src).unwrap();
+    copy_status_image(&src, &dest).unwrap();
+    let before = fs::read(&src).unwrap();
+    fs::write(&src, b"changed").unwrap();
+    assert!(copy_status_image(&src, &dest).is_err());
+    assert_eq!(fs::read(&dest).unwrap(), before);
+    fs::remove_file(src).unwrap();
+    fs::remove_file(dest).unwrap();
+    fs::remove_dir(dir).unwrap();
 }
 #[test]
 fn public_defaults_have_matching_images() {

@@ -1,5 +1,8 @@
 # PixelCatStatus Tray
 
+[![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)](Python.md)
+[![Rust](https://img.shields.io/badge/Rust-A53B18?logo=rust&logoColor=white)](Rust/README.md)
+
 在 Windows 系統匣的貓咪圖示上按右鍵，就能切換 USB 小螢幕上的像素貓和狀態文字。螢幕也會顯示日期和時間。
 
 Right-click the cat in the Windows system tray to change the picture and status on your USB display. The date and time appear alongside them.
