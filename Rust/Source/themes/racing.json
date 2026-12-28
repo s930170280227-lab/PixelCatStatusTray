@@ -1,0 +1,13 @@
+{
+  "name": "競速 Racing",
+  "background": "#101114",
+  "panel": "#191b20",
+  "border": "#535760",
+  "text": "#fffafa",
+  "muted": "#f3bcc0",
+  "accent": "#ff644c",
+  "secondary": "#ffb463",
+  "button": "#2d3037",
+  "selected": "#b71d2c",
+  "radius": 3
+}

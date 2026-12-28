@@ -1,0 +1,13 @@
+{
+  "name": "Liquid Glass",
+  "background": "#071a2b",
+  "panel": "#102b40",
+  "border": "#548299",
+  "text": "#f4ffff",
+  "muted": "#b3dae5",
+  "accent": "#a4f4ed",
+  "secondary": "#93e6fb",
+  "button": "#23495e",
+  "selected": "#bceef4",
+  "radius": 17
+}

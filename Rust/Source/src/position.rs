@@ -42,6 +42,11 @@ pub fn update_clock(p: &Panel, automated: bool) {
     if p.get_clock() != value.as_str() {
         p.set_clock(value.into())
     }
+    if automated {
+        skins::tick(p, 18, 32, 8);
+    } else {
+        skins::tick(p, t.wHour, t.wMinute, t.wSecond);
+    }
 }
 #[test]
 fn anchored_resize() {

@@ -8,6 +8,20 @@ export struct ThemeOption {name:string, surface:color, tint:color, radius:float}
 export struct Entry { name:string, pic:image }
 export enum LinkState { offline, connecting, online, stopping }
 
+export global HaloArt {
+    in property <image> wall;
+    in property <image> hero;
+    in property <image> round;
+    in property <image> key;
+    in property <image> lit;
+    in property <image> photo;
+    in property <image> selected-photo;
+    in property <image> dialog;
+    in property <image> menu;
+    in property <image> dial;
+    in-out property <int> second: -1;
+}
+
 component Glyph inherits Text {
     font-family:"Segoe MDL2 Assets";
     font-size:15px;
@@ -16,34 +30,18 @@ component Glyph inherits Text {
     accessible-role:none;
 }
 
-// Keep the bevel layers inside the bounds. The software renderer clips child
-// rectangles to a square, even when their parent has a rounded border.
-component Relief inherits Rectangle {
-    in property <bool> inset;
-    in property <length> curve:14px;
-    in property <bool> dark;
-    in property <color> face:dark ? #242935 : #e6ecf4;
-    in property <length> pad:3px;
-    in property <color> outline:transparent;
-    for i in 4 : Rectangle {
-        x:root.pad * i / 4; y:self.x;
-        width:root.width - 2*root.pad; height:root.height - 2*root.pad;
-        border-radius:root.curve;
-        background:root.dark ? (root.inset ? #00000038 : #8398b520) : root.inset ? #657fa622 : #ffffff64;
-    }
-    for i in 4 : Rectangle {
-        x:root.pad * (2 - i / 4); y:self.x;
-        width:root.width - 2*root.pad; height:root.height - 2*root.pad;
-        border-radius:root.curve;
-        background:root.dark ? (root.inset ? #8898b51a : #00000053) : root.inset ? #ffffff70 : #53709c22;
-    }
-    Rectangle {
-        x:root.pad; y:self.x; width:root.width - 2*root.pad; height:root.height - 2*root.pad;
-        border-radius:root.curve;
-        background:root.face;
-        border-width:1px;
-        border-color:root.outline;
-    }
+export global SkinArt {
+    pure callback outline(int, bool, bool) -> image;
+    in-out property <int> kind:-1;
+    in-out property <int> last-tick:-1;
+    in property <int> second;
+    in property <image> wall;
+    in property <image> hero;
+    in property <image> motion;
+    in property <image> button;
+    in property <image> lit;
+    in property <image> photo;
+    in property <image> active-photo;
 }
 
 component Field inherits Rectangle {
@@ -52,7 +50,7 @@ component Field inherits Rectangle {
     in property <string> hint;
     height:30px;
     clip:true;
-    background:s.kind == 4 ? #f6f9fe : s.bg;
+    background:s.bg;
     border-radius:min(9px,s.rounding * 1px);
     border-color:input.has-focus ? s.accent : s.edge;
     border-width:input.has-focus ? 2px : 1px;
@@ -72,7 +70,6 @@ component Field inherits Rectangle {
 component ActionArea inherits TouchArea {
     mouse-cursor:pointer;
     private property <bool> keys-held;
-    out property <bool> down:self.pressed || keys-held;
     out property <bool> show-focus:keys.has-focus && self.enabled;
     callback focused();
     keys := FocusScope {
@@ -112,55 +109,34 @@ component Tile inherits Rectangle {
     accessible-checked:selected;
     accessible-action-default => { if(root.enabled && root.interactive){root.tap();} }
 
-    property <bool> pulse:s.kind == 3;
-    property <bool> neo:s.kind == 4;
+    property <bool> halo:s.kind == 4;
     property <bool> block:s.kind == 1;
     property <bool> wild:s.kind == 2;
     property <bool> lit:selected || primary;
-    property <bool> down:area.down;
     property <bool> over:area.has-hover && enabled && interactive;
     callback focused();
-    property <color> normal:primary ? s.accent : selected ? s.active : s.top;
-    property <color> face:down ? normal.darker(11%) : over ? (neo && !lit ? #f8fbff : normal.brighter(10%)) : normal;
-    property <color> ink:danger ? (neo ? #b52c47 : #ffb2ba) :
-        primary ? (neo ? #ffffff : #13251f) : selected ? (neo ? s.accent : block || wild ? s.fg : #11281f) : s.fg;
-    property <length> dy:down ? (block ? 2px : 1px) : 0px;
-    property <length> curve:pulse && !photos ? self.height / 2 : min(self.height / 2, s.rounding * 1px);
+    property <color> ink:danger ? (s.kind == 8 ? #961439 : #ffb2ba) :
+        s.kind == 8 && lit ? #203517 : s.kind == 7 && lit ? #0a3348 : s.kind >= 5 ? (lit ? #ffffff : s.fg) :
+        halo ? (lit ? #f1eaff : s.fg) :
+        primary ? (block || wild ? s.fg : #13251f) : selected ? (block || wild ? s.fg : #11281f) : s.fg;
     opacity:enabled ? 1 : 0.50;
-    animate face { duration:root.block || root.down ? 0ms : 90ms; }
+    if root.halo : Image {
+        width:100%; height:100%; image-fit:fill;
+        source:root.photos ? (root.lit ? HaloArt.selected-photo : HaloArt.photo) :
+            root.lit ? HaloArt.lit : HaloArt.key;
 
-    if root.neo || root.pulse : Relief {
-        width:100%; height:100%; dark:root.pulse;
-        curve:root.curve - self.pad;
-        inset:root.selected || root.down; face:root.face;
-        outline:root.neo && root.selected ? #87afed : root.over && !root.lit ? root.s.secondary : root.pulse && !root.lit ? #ffffff10 : transparent;
     }
-    if !root.neo && !root.pulse : Rectangle {
-        width:100%; height:100%; border-radius:root.curve;
-        background:root.face;
-        border-width:root.block || (root.selected && root.wild) ? 2px : 1px;
-        border-color:root.lit ? root.s.accent : root.over ? root.s.secondary : root.block ? #101611 : root.s.edge;
-        if root.block : Rectangle {
-            x:2px; y:2px; width:parent.width - 4px; height:parent.height - 4px;
-            property <bool> sunk:root.down || root.selected;
-            Rectangle { y:0px; height:2px; background:parent.sunk ? #00000050 : #ffffff45; }
-            Rectangle { y:parent.height - 3px; height:3px; background:parent.sunk ? #ffffff2d : #00000050; }
-            Rectangle { x:0px; y:2px; width:2px; height:parent.height - 5px; background:parent.sunk ? #00000030 : #ffffff28; }
-            Rectangle { x:parent.width - 2px; y:2px; width:2px; height:parent.height - 5px; background:parent.sunk ? #ffffff24 : #00000033; }
-        }
-        if root.wild && (root.lit || root.over) && !root.primary : Rectangle {
-            for i in 2 : Rectangle {
-                x:i == 0 ? 3px : parent.width - 14px; y:i == 0 ? 3px : parent.height - 14px;
-                width:11px; height:11px;
-                Rectangle {y:i == 0 ? 0px : 10px; height:1px; background:root.s.secondary;}
-                Rectangle {x:i == 0 ? 0px : 10px; width:1px; background:root.s.secondary;}
-            }
-        }
+    if !root.halo : Image {
+        width:100%; height:100%; image-fit:fill;
+        source:root.photos ? (root.lit ? SkinArt.active-photo : SkinArt.photo) :
+            root.lit ? SkinArt.lit : SkinArt.button;
+
     }
 
+    property <length> photo-inset:root.halo ? 11px : root.s.kind == 7 || root.s.kind == 3 ? 10px : 8px;
     if root.photos && root.pic.width > 0 : Image {
-        source:root.pic; x:7px; y:7px + root.dy; width:parent.width - 14px;
-        height:parent.height - 36px; image-fit:contain;
+        source:root.pic; x:root.photo-inset; y:root.photo-inset; width:parent.width - 2*self.x;
+        height:parent.height - 29px - self.y; image-fit:contain;
     }
     if root.photos && root.pic.width == 0 : Glyph {
         text:"\u{e8b9}"; color:root.ink; opacity:0.63; font-size:26px;
@@ -169,33 +145,36 @@ component Tile inherits Rectangle {
 
     // Put the check beside the caption, never on top of a photo or a long name.
     property <string> mark:root.choice && root.selected ? "\u{e73e}" : root.icon;
-    property <length> indent:mark == "" ? 0px : selected ? 17px : 20px;
-    property <length> pad:root.wild || root.block ? 7px : 6px;
+    property <length> indent:choice ? 0px : mark == "" ? 0px : 20px;
+    property <length> pad:root.photos ? max(10px,root.photo-inset) : root.choice ? 8px : 6px;
     Rectangle {
-        x:root.pad; width:parent.width - self.x*2;
-        y:(root.photos ? parent.height - 29px : 0px) + root.dy;
+        x:root.pad; width:parent.width - self.x*2; clip:true;
+        y:(root.photos ? parent.height - 29px : 0px);
         height:root.photos ? 25px : parent.height;
         property <length> group-width:min(self.width, caption.preferred-width + root.indent);
+        property <bool> narrow:root.choice && root.selected && self.width - self.group-width < 34px;
         if root.mark != "" : Glyph {
-            x:(parent.width - parent.group-width)/2; width:15px; height:parent.height;
-            color:root.selected && (root.wild || root.block) ? root.s.accent : root.ink;
+            x:root.choice ? max(0px,(parent.width - parent.group-width)/2 - 17px) : (parent.width - parent.group-width)/2; width:15px; height:parent.height;
+            color:root.halo && !root.danger ? (root.lit ? #dacaff : root.s.secondary) :
+                root.wild && !root.danger ? root.s.secondary : root.block && root.selected ? root.s.accent : root.ink;
             font-size:14px; text:root.mark;
         }
         caption := Text {
-            x:(parent.width - parent.group-width)/2 + root.indent;
-            width:parent.group-width - root.indent; height:parent.height;
+            x:parent.narrow ? 17px : (parent.width - parent.group-width)/2 + root.indent;
+            width:max(0px, parent.narrow ? parent.width - 17px : parent.group-width - root.indent); height:parent.height;
             color:root.ink;
             text:root.over && root.hover-label != "" ? root.hover-label : root.label;
             font-size:root.choice && !root.photos && self.text.character-count < 6 ? 16px : 14px;
-            font-weight:root.lit || root.block ? 700 : 600;
+            font-weight:root.choice || root.lit || root.block ? 700 : 600;
             horizontal-alignment:center; vertical-alignment:center; overflow:elide;
         }
     }
-    area := ActionArea { enabled:root.enabled && root.interactive; clicked => {root.tap();} focused => {root.focused();} }
-    if area.show-focus : Rectangle {
-        x:1px; y:1px; width:parent.width - 2px; height:parent.height - 2px;
-        border-width:2px; border-color:root.lit ? root.ink : root.s.accent; border-radius:root.curve;
+    if root.over || area.show-focus : Image {
+        width:100%; height:100%; image-fit:fill;
+        source:SkinArt.outline(root.s.kind, root.photos, area.show-focus);
     }
+    area := ActionArea { enabled:root.enabled && root.interactive; clicked => {root.tap();} focused => {root.focused();} }
+
 }
 
 
@@ -214,70 +193,148 @@ component CatMark inherits Rectangle {
     Rectangle {x:8px; y:9px; width:2px; height:2px; background:root.ink;}
 }
 
+component HaloHeader inherits Rectangle {
+    in property <Style> s;
+    in property <string> status;
+    in property <string> clock;
+    in property <bool> active;
+    callback settings();
+    Image {width:100%; height:100%; source:HaloArt.hero; image-fit:fill;}
+    CatMark {x:19px; y:34px; fill:root.s.secondary; ink:root.s.panel;}
+    Text {
+        x:43px; y:31px; height:18px; vertical-alignment:center;
+        text:"PIXEL CAT"; color:root.s.muted;
+        font-family:"Segoe UI"; font-size:11px; font-weight:700; letter-spacing:1.1px;
+    }
+    Text {
+        x:18px; y:51px; width:105px; height:34px;
+        text:root.status; color:root.s.fg; font-weight:700;
+        font-size:root.status.character-count > 4 ? 16px : 22px;
+        vertical-alignment:center; overflow:elide;
+    }
+    Rectangle {
+        x:19px; y:95px; width:79px; height:4px; border-radius:2px; background:#10121a;
+        Rectangle {
+            x:0px; y:0px; width:4px + 71px * max(0,HaloArt.second) / 59; height:4px;
+            border-radius:2px; background:#a68ae9;
+            Rectangle {
+                x:parent.width - 10px; y:-8px; width:20px; height:20px;
+                border-radius:10px; background:#9f71ff25;
+            }
+            Rectangle {
+                x:parent.width - 5px; y:-3px; width:10px; height:10px;
+                border-color:#dfd1ff; border-width:2px; border-radius:5px; background:#895cea;
+            }
+        }
+    }
+    Image { x:121px; y:3px; width:128px; height:128px; source:HaloArt.dial; }
+    Text {
+        x:126px; width:118px; y:46px; height:30px; horizontal-alignment:center;
+        text:root.clock; color:#f6f4ff; font-family:"Segoe UI"; font-size:18px;
+        vertical-alignment:center; font-weight:600;
+    }
+    Glyph { x:172px; y:76px; width:26px; height:17px; font-size:14px; text:"\u{e916}"; color:root.s.secondary; }
+    Rectangle {
+        x:278px; y:19px; width:67px; height:96px;
+        Image { x:8px; y:10px; width:50px; height:50px; source:HaloArt.round; }
+        Rectangle {
+            x:11px; y:13px; width:44px; height:44px; border-radius:22px;
+            border-width:1px; border-color:gear.has-hover || gear.show-focus || root.active ? root.s.accent : transparent;
+            background:transparent;
+            Glyph {width:100%; height:100%; text:"\u{e713}"; color:gear.has-hover ? root.s.accent : root.s.fg; font-size:21px;}
+        }
+        Text {y:64px; height:20px; width:100%; horizontal-alignment:center; text:"設定"; color:root.s.muted; font-size:13px;}
+        gear:=ActionArea { accessible-role:button; accessible-label:"設定"; enabled:!root.active; clicked=>{root.settings();} }
+    }
+}
+
+
 component Header inherits Rectangle {
     in property <Style> s;
     in property <string> status;
     in property <string> clock;
     in property <bool> active;
     callback settings();
-    private property <bool> pulse:s.kind == 3;
-    private property <bool> neo:s.kind == 4;
+    private property <bool> classic:s.kind == 0;
+    private property <bool> block:s.kind == 1;
     private property <bool> wild:s.kind == 2;
-    Rectangle {
-        x:0px; y:0px; width:root.pulse ? 300px : root.width; height:100%;
-        border-radius:root.pulse ? self.height/2 : root.s.rounding * 1px;
-        background:root.s.panel;
-        border-width:root.wild ? 1px : 0px; border-color:root.s.edge;
-        if root.neo : Relief {width:100%; height:100%; curve:14px;}
-        if root.wild : Rectangle {
-            for i in 2 : Rectangle {
-                x:i == 0 ? 4px : parent.width - 18px; y:i == 0 ? 4px : parent.height - 18px;
-                width:14px; height:14px;
-                Rectangle {y:i == 0 ? 0px : 13px; height:1px; background:root.s.secondary;}
-                Rectangle {x:i == 0 ? 0px : 13px; width:1px; background:root.s.secondary;}
-            }
+    private property <bool> pulse:s.kind == 3;
+    private property <bool> race:s.kind == 6;
+    private property <bool> retro:s.kind == 8;
+    private property <bool> glass:s.kind == 7;
+    private property <length> inset-x: retro ? 45px : wild || race ? 110px : pulse ? 22px : 15px;
+    Image { source:SkinArt.hero; width:100%; height:100%; image-fit:fill; }
+    if root.wild || root.race : Image {
+        x:9px; y:4px; width:92px; height:92px; source:SkinArt.motion;
+    }
+    if root.pulse : Image {
+        x:16px; y:53px; width:338px; height:44px; source:SkinArt.motion; image-fit:fill;
+    }
+    if !root.wild && !root.pulse && !root.race : CatMark {
+        x:root.inset-x; y:12px;
+        fill:root.retro ? #263e21 : root.s.accent;
+        ink:root.retro ? #b2cd74 : root.s.bg;
+    }
+    if root.pulse : Rectangle {
+        x:root.inset-x; y:10px; width:28px; height:19px;
+        for i in 5 : Rectangle {
+            x:i*5px; y:(parent.height - self.height)/2; width:3px;
+            height:5px + mod(i*7 + SkinArt.second,13)*1px;
+            border-radius:1.5px; background:i < 3 ? #68dfc3 : #71ccff;
         }
-        if root.s.kind == 1 : Rectangle {
-            y:0px; height:4px; background:#67aa50;
-            for i in 23 : Rectangle {x:i*16px; y:0px; width:8px; height:mod(i,3) == 0 ? 7px : 4px; background:#97d75c;}
+    }
+    Text {
+        x:root.inset-x + (root.wild || root.race ? 0px : root.pulse ? 31px : 25px);
+        y:10px; height:18px; vertical-alignment:center;
+        text:root.race ? "PIXEL  /  GT" : "PIXEL CAT"; color:root.retro ? #263d21 : root.s.kind == 5 ? #adc6e6 : root.race ? #ff735d : root.wild ? root.s.secondary : root.block ? #ffdf94 : root.pulse ? #6bf0cb : root.s.muted;
+        font-family:root.wild ? "Georgia" : root.block || root.classic ? "Consolas" : "Segoe UI";
+        font-size:12px; font-weight:700; letter-spacing:root.wild ? 2.6px : 1.4px;
+    }
+    Text {
+        x:root.inset-x - 1px; y:root.pulse ? 26px : 27px;
+        height:32px; width:root.pulse ? 127px : root.wild ? 173px : root.retro ? 138px : 146px;
+        text:root.status; overflow:elide; vertical-alignment:center;
+        font-weight:700; color:root.retro ? #263d21 : root.wild ? #fff3d0 : root.s.fg;
+        font-size:root.status.character-count > 5 ? 18px : 23px;
+    }
+    Text {
+        x:root.pulse ? 155px : root.inset-x;
+        y:root.pulse ? 17px : root.wild ? 60px : 55px;
+        width:root.pulse ? 133px : 140px; height:31px;
+        horizontal-alignment:root.pulse ? center : left;
+        vertical-alignment:center; text:root.clock;
+        color:root.retro ? #263d21 : root.wild ? #eac481 : root.s.accent;
+        font-family:root.wild ? "Georgia" : root.pulse || root.glass || root.s.kind == 5 ? "Segoe UI" : "Consolas";
+        font-size:root.pulse ? 26px : 23px;
+        font-weight:root.wild ? 400 : 600;
+    }
+    if root.race : Text {
+        text:"SEC"; color:#ff9581; x:34px; y:62px; width:42px; horizontal-alignment:center; font-size:10px; font-weight:700;
+    }
+    if root.s.kind == 5 : Rectangle {
+        x:15px; y:87px; width:104px; height:2px; border-radius:1px; background:#294260;
+        Rectangle {x:0px; width:parent.width*(SkinArt.second+1)/60; height:2px; border-radius:1px; background:#ffbe83;}
+    }
+    if root.classic : Rectangle {
+        x:15px; y:86px; height:4px; width:120px;
+        for i in 30 : Rectangle {
+            x:i*4px; width:3px; height:4px;
+            background:i*2 <= SkinArt.second ? #b4f78c : #344864;
         }
-        if root.pulse : Rectangle {
-            x:16px; y:0px; width:36px; height:100%;
-            for bar[i] in [10,20,31,16,23,11] : Rectangle {
-                x:i * 6px; y:(parent.height - self.height)/2;
-                width:4px; height:bar * 1px; border-radius:2px;
-                background:i < 2 ? root.s.accent : i == 2 ? #78f0d9 : #78cfff;
-            }
-        }
-        if !root.pulse : CatMark {
-            x:15px; y:10px; fill:root.wild ? root.s.secondary : root.s.accent; ink:root.s.panel;
-        }
-        Text {
-            x:root.pulse ? 60px : 40px; y:8px; height:18px; vertical-alignment:center;
-            text:"PIXEL CAT"; color:root.wild ? root.s.secondary : root.s.muted;
-            font-family:"Segoe UI"; font-size:11px; font-weight:700; letter-spacing:1.7px;
-        }
-        Text {
-            x:root.pulse ? 59px : 14px; y:24px; height:33px; width:root.pulse ? 128px : 153px;
-            text:root.status; overflow:elide; vertical-alignment:center; font-weight:700;
-            color:root.pulse || root.neo ? root.s.fg : root.s.accent;
-            font-size:root.status.character-count > 5 ? (root.pulse ? 18px : 21px) : root.pulse ? 22px : 25px;
-        }
-        if root.neo : Relief {x:168px; y:11px; width:112px; height:42px; curve:18px; inset:true;}
-        if !root.neo && !root.pulse : Rectangle {
-            x:169px; y:15px; width:1px; height:34px; background:root.s.edge;
-        }
-        Text {
-            x:root.pulse ? 189px : 168px; y:0px; width:root.pulse ? 99px : 112px; height:parent.height;
-            text:root.clock; color:root.neo || root.pulse ? root.s.accent : root.s.fg;
-            font-family:"Segoe UI"; font-size:root.neo || root.pulse ? 21px : 23px; font-weight:600;
-            horizontal-alignment:center; vertical-alignment:center;
+    }
+    if root.block : Rectangle {
+        x:12px; y:85px; width:346px; height:10px; background:#16180f;
+        for i in 20 : Rectangle {
+            x:3px + i*17px; y:2px; width:15px; height:6px;
+            background:i*3 <= SkinArt.second ? #85cf36 : #3b4234;
+            Rectangle {y:0px; height:2px; background:i*3 <= SkinArt.second ? #dcff87 : #59614c;}
         }
     }
     Tile {
-        x:root.pulse ? 307px : 285px; y:(parent.height - self.height)/2;
-        width:root.pulse ? 63px : 76px; height:root.pulse ? 62px : 38px;
-        s:root.s; label:"設定"; icon:root.pulse ? "" : "\u{e713}"; interactive:!root.active;
+        x:root.pulse ? 298px : 288px; y:root.wild || root.glass || root.s.kind == 5 ? 26px : 10px;
+        width:root.pulse ? 52px : 74px; height:root.pulse ? 44px : 43px;
+        s:root.s; label:root.pulse ? "" : "設定"; icon:"\u{e713}"; interactive:!root.active;
+        accessible-label:"設定";
         tap=>{root.settings();}
     }
 }
@@ -311,9 +368,11 @@ export component Panel inherits Window {
     title:"Pixel Cat Rust";
     no-frame:true;always-on-top:true;
     property <bool> pulse:s.kind == 3;
-    property <bool> neo:s.kind == 4;
     width:390px;
-    height:root.page == 2 || root.compact ? 282px : 462px;
+    property <bool> halo:s.kind == 4;
+    property <length> extra:page == 2 ? 0px : halo ? 70px : 36px;
+    out property <float> panel-height: (page == 2 || compact ? 282 : 462) + extra / 1px;
+    height:root.panel-height * 1px;
     default-font-family:"Microsoft JhengHei UI";
     background:s.bg;
     in property <Style> s;
@@ -339,13 +398,19 @@ export component Panel inherits Window {
     callback edit(int);
     callback switch-theme(int);
     Rectangle {width:100%;height:100%;background:root.frame-bg;border-width:1px;border-color:root.s.edge;border-radius:root.pulse ? (root.page == 2 ? 16px : 32px) : 0px;}
-    if root.page != 2 : Header {
-        x:10px; y:9px; width:parent.width - 20px; height:64px;
+    Image {width:100%; height:100%; source:root.halo ? HaloArt.wall : SkinArt.wall; image-fit:fill;}
+    if root.page != 2 && root.halo : HaloHeader {
+        x:10px; y:9px; width:parent.width - 20px; height:134px;
+        s:root.s; clock:root.clock; status:root.entries[root.current].name; active:root.page == 1;
+        settings=>{root.notice=""; root.page=1;}
+    }
+    if root.page != 2 && !root.halo : Header {
+        x:10px; y:9px; width:parent.width - 20px; height:100px;
         s:root.s; clock:root.clock; status:root.entries[root.current].name; active:root.page == 1;
         settings=>{root.notice=""; root.page=1;}
     }
     if root.page != 2 : Rectangle {
-        x:10px; y:82px; width:parent.width - 20px; height:parent.height - 131px;
+        x:10px; y:82px + root.extra; width:parent.width - 20px; height:parent.height - 131px - root.extra;
         grid := StatusScroll {
             width:100%; height:100%; active-row:floor(root.current/3);
             rows:ceil(root.entries.length / 3); pitch:root.compact ? 52px : 112px; gap:9px;
@@ -374,18 +439,22 @@ export component Panel inherits Window {
 
     // Keep the scrim in the same window and consume clicks outside the card.
     if root.page == 1 : Rectangle {
-        x:0px; y:0px; width:100%; height:100%; background:root.neo ? #0d20434d : #03071199;
+        x:0px; y:0px; width:100%; height:100%; background:#03071199;
         TouchArea {clicked=>{root.choices=false; root.page=0;} scroll-event(event)=>{return accept;}}
         Rectangle {
             x:parent.width - self.width - 10px; y:min(75px, parent.height - self.height - 10px);
-            width:306px; height:root.choices ? 63px + root.themes.length * 33px : 161px;
-            background:root.pulse ? #181c25 : root.s.panel;
+            width:root.choices ? 358px : 306px; height:root.choices ? 63px + ceil(root.themes.length/2) * 33px : 161px;
+            background:root.halo ? transparent : root.pulse ? #181c25 : root.s.panel;
             border-radius:root.s.rounding * 1px; border-width:1px; border-color:root.s.edge;
+            if root.halo : Image {
+                x:-3px; y:-3px; width:parent.width + 6px; height:parent.height + 6px;
+                source:root.choices ? HaloArt.menu : HaloArt.dialog; image-fit:fill;
+            }
             TouchArea {clicked=>{root.choices=false;}}
             Text {x:16px; y:12px; height:37px; text:"造型"; font-weight:600; font-size:14px; color:root.s.fg; vertical-alignment:center;}
             Rectangle {
-                x:94px; y:12px; width:198px; height:37px; border-radius:min(15px,root.s.rounding * 1px);
-                background:root.neo ? #f7faff : pick.has-hover ? root.s.top.brighter(10%) : root.s.top;
+                x:parent.width - self.width - 14px; y:12px; width:198px; height:37px; border-radius:min(15px,root.s.rounding * 1px);
+                background:pick.has-hover ? root.s.top.brighter(10%) : root.s.top;
                 border-width:1px; border-color:root.choices || pick.has-hover || pick.show-focus ? root.s.accent : root.s.edge;
                 Text {x:12px; width:158px; height:100%; text:root.themes[root.s.kind].name; font-size:14px; font-weight:600; color:root.s.fg; vertical-alignment:center; overflow:elide;}
                 Glyph {x:168px; width:22px; height:100%; text:root.choices ? "\u{e70e}" : "\u{e70d}"; font-size:12px; color:root.s.fg;}
@@ -403,12 +472,12 @@ export component Panel inherits Window {
                 Text {x:16px; y:55px; height:43px; text:"登入時啟動"; color:root.s.fg; font-weight:600; font-size:14px; vertical-alignment:center;}
                 Rectangle {
                     x:244px; y:64px; width:46px; height:25px; border-radius:root.s.kind == 1 ? 0px : 13px;
-                    background:root.startup ? root.s.accent : root.neo ? #889bb3 : root.s.edge;
+                    background:root.halo ? (root.startup ? #51447a : #12131b) : root.startup ? root.s.accent : root.s.edge;
                     border-width:1px; border-color:toggle.has-hover || toggle.show-focus ? root.s.fg : transparent;
                     Rectangle {
-                        width:toggle.down ? 22px : 19px; height:19px; x:root.startup ? parent.width - self.width - 3px : 3px; y:3px;
-                        border-radius:root.s.kind == 1 ? 0px : 10px; background:root.startup && !root.neo ? #142320 : #ffffff;
-                        animate x {duration:120ms;}
+                        width:19px; height:19px; x:root.startup ? parent.width - self.width - 3px : 3px; y:3px;
+                        border-radius:root.s.kind == 1 ? 0px : 10px;
+                        background:root.halo ? (root.startup ? #c8b5ff : #777e94) : root.startup && root.s.kind != 8 ? #142320 : #ffffff;
                     }
                 }
                 toggle:=ActionArea {
@@ -418,19 +487,19 @@ export component Panel inherits Window {
                 }
             }
             if root.choices : Rectangle {
-                x:10px; y:55px; width:286px; height:root.themes.length * 33px;
+                x:10px; y:55px; width:338px; height:ceil(root.themes.length/2) * 33px;
                 for t[k] in root.themes : Rectangle {
-                    x:0px; y:k * 33px; width:286px; height:32px; border-radius:min(12px,root.s.rounding * 1px);
-                    background:k == root.s.kind ? root.s.active : choose.has-hover ? (root.neo ? #f7faff : root.s.top) : transparent;
-                    property <color> ink:k != root.s.kind ? root.s.fg : root.neo ? root.s.accent :
-                        root.pulse || root.s.kind == 0 ? #12251c : root.s.fg;
+                    x:mod(k,2)*170px; y:floor(k/2)*33px; width:168px; height:32px; border-radius:min(12px,root.s.rounding * 1px);
+                    background:k == root.s.kind ? root.s.active : choose.has-hover ? root.s.top : transparent;
+                    property <color> ink:k != root.s.kind ? root.s.fg :
+                        root.pulse || root.s.kind == 0 || root.s.kind == 7 ? #12251c : root.s.fg;
                     Rectangle {
-                        x:10px; y:7px; width:24px; height:18px; border-radius:min(8px,t.radius * 1px);
+                        x:6px; y:7px; width:24px; height:18px; border-radius:min(8px,t.radius * 1px);
                         background:t.surface; border-width:1px; border-color:#8896af88;
                         Rectangle {x:5px; y:6px; width:14px; height:6px; border-radius:min(3px,t.radius * 1px); background:t.tint;}
                     }
-                    Text {x:45px; height:32px; vertical-alignment:center; text:t.name; font-size:14px; font-weight:k == root.s.kind ? 700 : 500; color:parent.ink;}
-                    if k == root.s.kind : Glyph {x:254px; width:20px; height:32px; text:"\u{e73e}"; color:parent.ink;}
+                    Text {x:36px; width:108px; height:32px; vertical-alignment:center; text:t.name; font-size:13px; overflow:elide; font-weight:k == root.s.kind ? 700 : 500; color:parent.ink;}
+                    if k == root.s.kind : Glyph {x:148px; width:18px; height:32px; text:"\u{e73e}"; color:parent.ink;}
                     border-width:1px; border-color:choose.show-focus ? root.s.fg : transparent;
                     choose:=ActionArea {
                         accessible-role:button; accessible-label:t.name; accessible-checkable:true; accessible-checked:k == root.s.kind;
@@ -444,7 +513,7 @@ export component Panel inherits Window {
     if root.page == 2 : Rectangle {
         x:10px; y:7px; width:parent.width - 20px; height:39px;
         border-radius:min(15px,root.s.rounding * 1px); background:root.pulse ? root.s.top : root.s.panel;
-        Text {x:10px; width:90px; height:100%; vertical-alignment:center; font-size:18px; font-weight:700; color:root.neo ? root.s.fg : root.s.accent; text:"管理狀態";}
+        Text {x:10px; width:90px; height:100%; vertical-alignment:center; font-size:18px; font-weight:700; color:root.s.accent; text:"管理狀態";}
         Text {
             x:96px; width:189px; height:100%; vertical-alignment:center; font-size:13px;
             color:root.notice == "" ? root.s.muted : root.s.fg; wrap:char-wrap; overflow:elide;

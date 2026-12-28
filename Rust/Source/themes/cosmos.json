@@ -1,0 +1,13 @@
+{
+  "name": "星空 Cosmos",
+  "background": "#09111e",
+  "panel": "#111f32",
+  "border": "#344761",
+  "text": "#f7f9ff",
+  "muted": "#bccffa",
+  "accent": "#d2e7ff",
+  "secondary": "#ffbe83",
+  "button": "#1c2c43",
+  "selected": "#22599a",
+  "radius": 12
+}

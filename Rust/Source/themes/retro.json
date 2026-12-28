@@ -1,0 +1,13 @@
+{
+  "name": "復古掌機",
+  "background": "#c2c0cb",
+  "panel": "#dedce3",
+  "border": "#848192",
+  "text": "#272543",
+  "muted": "#403763",
+  "accent": "#403676",
+  "secondary": "#6e3480",
+  "button": "#c6c4cf",
+  "selected": "#aaca71",
+  "radius": 6
+}

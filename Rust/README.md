@@ -8,9 +8,9 @@ A portable Windows system tray app written in Rust for displaying your status on
 
 **[下載 ZIP · Download](https://github.com/s930170280227-lab/PixelCatStatusTray/archive/refs/heads/main.zip)** · [繁體中文](#繁體中文) · [English](#english) · [更多預覽 · Screenshots](previews/) · [Source](Source/) · [Ko-fi](https://ko-fi.com/cyu194)
 
-| 浮島 Pulse · Image buttons | 浮雕 Neo · Image buttons |
+| 浮島 Pulse · Image buttons | 夜暈 Halo · Image buttons |
 | :---: | :---: |
-| ![浮島 Pulse 圖片模式](previews/pulse-panel.png) | ![浮雕 Neo 圖片模式](previews/neo-panel.png) |
+| ![浮島 Pulse 圖片模式](previews/pulse-panel.png) | ![夜暈 Halo 圖片模式](previews/halo.png) |
 
 ## 繁體中文
 
@@ -21,7 +21,7 @@ A portable Windows system tray app written in Rust for displaying your status on
 ### 主要功能
 
 - 內建九張像素風貓咪插圖，支援 PNG、JPG/JPEG 及動態 GIF。
-- 提供[圖片](previews/classic.png)與[文字](previews/classic-text.png)兩種模式，內建經典、麥塊 Minecraft、魔物獵人 荒野、浮島 Pulse、浮雕 Neo 五款造型。
+- [九款造型](#themes)都能切換圖片或文字按鈕，打勾的是目前狀態。
 - 可在「[管理狀態](previews/editor.png)」新增、編輯及排序狀態，自訂圖片與螢幕顯示文字。
 
 ### 安裝與執行
@@ -41,7 +41,7 @@ Before a meeting, a class or a break, right-click the cat in the system tray to 
 ### Features
 
 - Nine pixel-art cat illustrations with support for PNG, JPEG, and animated GIFs.
-- Choose image or text buttons and switch between Classic, Minecraft, Wilds, Pulse, and Neo.
+- Choose image or text buttons in any of the [nine themes](#themes). A check mark shows the current status.
 - Add, edit, and reorder statuses with your own images and labels.
 
 ### Getting started
@@ -51,6 +51,28 @@ For Windows 10 or 11 x64 and the 3.5-inch Turing Smart Screen Rev A (480 × 320)
 Hover over the tray icon to see your status. Right-click to open the panel. Left-click the icon to hide the panel without quitting. Use **設定** for themes, display mode, and startup options.
 
 Quit the app before updating and keep `status_images/` and `settings.json` beside the EXE. Run only one edition per USB display.
+
+<a id="themes"></a>
+
+## 造型預覽 · Themes
+
+在「設定」開啟[造型選單](previews/theme-menu.png)。Open **設定 → 造型** to switch themes.
+
+| 造型 · Theme | 圖片／文字 · Image / Text | 設定／管理狀態 · Settings / Editor |
+| --- | --- | --- |
+| 經典 Classic | [圖片](previews/classic.png) · [文字](previews/classic-text.png) | [設定](previews/classic-settings.png) · [管理狀態](previews/editor.png) |
+| 麥塊 Minecraft | [圖片](previews/minecraft.png) · [文字](previews/minecraft-text.png) | [設定](previews/minecraft-settings.png) · [管理狀態](previews/minecraft-editor.png) |
+| 魔物獵人 荒野 Wilds | [圖片](previews/wilds.png) · [文字](previews/wilds-text.png) | [設定](previews/wilds-settings.png) · [管理狀態](previews/wilds-editor.png) |
+| 浮島 Pulse | [圖片](previews/pulse-panel.png) · [文字](previews/pulse.png) | [設定](previews/pulse-settings.png) · [管理狀態](previews/pulse-editor.png) |
+| 夜暈 Halo | [圖片](previews/halo.png) · [文字](previews/halo-text.png) | [設定](previews/halo-settings.png) · [管理狀態](previews/halo-editor.png) |
+| 星空 Cosmos | [圖片](previews/cosmos.png) · [文字](previews/cosmos-text.png) | [設定](previews/cosmos-settings.png) · [管理狀態](previews/cosmos-editor.png) |
+| 競速 Racing | [圖片](previews/racing.png) · [文字](previews/racing-text.png) | [設定](previews/racing-settings.png) · [管理狀態](previews/racing-editor.png) |
+| Liquid Glass | [圖片](previews/glass.png) · [文字](previews/glass-text.png) | [設定](previews/glass-settings.png) · [管理狀態](previews/glass-editor.png) |
+| 復古掌機 Retro | [圖片](previews/retro.png) · [文字](previews/retro-text.png) | [設定](previews/retro-settings.png) · [管理狀態](previews/retro-editor.png) |
+
+麥塊、荒野和星空可自訂背景。將自己的 JPG 分別命名為 `minecraft.jpg`、`wilds.jpg` 或 `cosmos.jpg`，放在 EXE 旁再重啟。移走圖片即可恢復內建背景。
+
+For a custom background in Minecraft, Wilds, or Cosmos, put your own `minecraft.jpg`, `wilds.jpg`, or `cosmos.jpg` beside the EXE and restart. Remove the file to restore the built-in background.
 
 ## Build from source / 從原始碼建置
 

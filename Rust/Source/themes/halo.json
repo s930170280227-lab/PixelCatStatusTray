@@ -1,0 +1,13 @@
+{
+  "name": "夜暈 Halo",
+  "background": "#14151D",
+  "panel": "#22242F",
+  "border": "#414451",
+  "text": "#F2F3FC",
+  "muted": "#B7BBCF",
+  "accent": "#C1A5FF",
+  "secondary": "#71E4FA",
+  "button": "#292B37",
+  "selected": "#473A69",
+  "radius": 15
+}

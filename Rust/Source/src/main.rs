@@ -1,7 +1,10 @@
 #![windows_subsystem = "windows"]
 mod backdrop;
 mod draw;
+mod halo;
+mod paint;
 mod position;
+mod skins;
 use position::*;
 mod usb;
 
@@ -101,9 +104,6 @@ impl Config {
             return Err("設定檔內沒有狀態".into());
         }
         c.sync_current();
-        if matches!(c.theme.as_str(), "bento" | "island" | "soft") {
-            c.theme = "neo".into();
-        }
         if !THEMES.contains(&c.theme.as_str()) {
             c.theme = "classic".into()
         }
@@ -120,7 +120,17 @@ impl Config {
 }
 
 include!("ui.rs");
-const THEMES: [&str; 5] = ["classic", "minecraft", "wilds", "pulse", "neo"];
+const THEMES: [&str; 9] = [
+    "classic",
+    "minecraft",
+    "wilds",
+    "pulse",
+    "halo",
+    "cosmos",
+    "racing",
+    "glass",
+    "retro",
+];
 
 use slint::{ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString};
 use std::{cell::RefCell, rc::Rc};
@@ -143,12 +153,16 @@ fn alert(owner: Option<&Panel>, s: &str) {
     }
 }
 fn theme(i: usize) -> (SharedString, Style) {
-    let files = [
+    let files: [&str; THEMES.len()] = [
         include_str!("../themes/classic.json"),
         include_str!("../themes/minecraft.json"),
         include_str!("../themes/wilds.json"),
         include_str!("../themes/pulse.json"),
-        include_str!("../themes/neo.json"),
+        include_str!("../themes/halo.json"),
+        include_str!("../themes/cosmos.json"),
+        include_str!("../themes/racing.json"),
+        include_str!("../themes/glass.json"),
+        include_str!("../themes/retro.json"),
     ];
     let v: serde_json::Value = serde_json::from_str(files[i]).unwrap();
     let col = |k: &str| {
@@ -212,7 +226,7 @@ fn refresh(p: &Panel, c: &Config, previous: Option<&Config>) {
     p.set_current(c.current() as i32);
     let style = theme(THEMES.iter().position(|&s| s == c.theme).unwrap_or(0)).1;
     p.set_frame_bg(style.bg);
-    p.set_s(style);
+    p.apply_style(style);
     p.set_compact(c.display_mode == "compact");
 }
 fn startup(toggle: Option<bool>) -> bool {
@@ -624,11 +638,7 @@ fn force_full_repaint(p: &Panel) {
 }
 fn panel_size(p: &Panel) -> slint::PhysicalSize {
     let scale = p.window().scale_factor();
-    let height = if p.get_compact() || p.get_page() == 2 {
-        282.
-    } else {
-        462.
-    };
+    let height = p.get_panel_height();
     slint::PhysicalSize::new(
         (390. * scale).round() as u32,
         (height * scale).round() as u32,
@@ -700,6 +710,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     std::env::set_var("SLINT_BACKEND", "winit-software");
     let p = Panel::new()?;
+    p.global::<SkinArt>().on_outline(skins::feedback::outline);
+    halo::prepare(&p);
 
     refresh(&p, &c, None);
     let names = (0..THEMES.len())
@@ -832,6 +844,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             p.window()
                 .dispatch_event(WindowEvent::PointerReleased { position, button });
         }
+        fn point(p: &Panel, x: f32, y: f32) {
+            p.window()
+                .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+                    position: slint::LogicalPosition::new(x, y),
+                });
+        }
         fn scroll(p: &Panel) {
             use slint::platform::WindowEvent;
             let position = slint::LogicalPosition::new(70., 166.);
@@ -846,11 +864,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         let fixture = state.clone();
         let timer = slint::Timer::default();
         let step = std::cell::Cell::new(0);
+        let pending_resize = std::cell::Cell::new(0);
         let reference = RefCell::new(None::<Vec<u8>>);
         let baseline = std::cell::Cell::new((0, 0, 0, 0));
         timer.start(
             slint::TimerMode::Repeated,
-            std::time::Duration::from_millis(240),
+            std::time::Duration::from_millis(480),
             move || {
                 let p = weak.unwrap();
                 if check_hidden.replace(false) {
@@ -862,6 +881,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     return;
                 }
                 let n = step.get();
+                // Do not sample a stale software surface while Windows is
+                // still delivering the size change from the previous action.
+                if p.window().size() != panel_size(&p) {
+                    assert!(pending_resize.get() < 4, "missing resize at step {n}");
+                    pending_resize.set(pending_resize.get() + 1);
+                    p.window().request_redraw();
+                    return;
+                }
                 step.set(n + 1);
                 assert!(
                     p.window().is_visible(),
@@ -887,6 +914,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                             282.
                         } else {
                             462.
+                        } + if p.get_page() == 2 {
+                            0.
+                        } else if p.get_s().kind == 4 {
+                            70.
+                        } else {
+                            36.
                         };
                         assert!(
                             (w as f32 - 390. * scale).abs() < 2.
@@ -931,8 +964,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                             assert_ne!(ok, 0);
                             let actual = surface.bytes();
                             if n == 8 {
-                                *reference.borrow_mut() =
-                                    Some(p.window().take_snapshot().unwrap().as_bytes().to_vec());
+                                let shot = p.window().take_snapshot().unwrap();
+                                if (shot.width(), shot.height()) != (w as u32, height as u32) {
+                                    assert!(pending_resize.get() < 4, "stale reference size");
+                                    pending_resize.set(pending_resize.get() + 1);
+                                    step.set(n);
+                                    p.window().request_redraw();
+                                    return;
+                                }
+                                *reference.borrow_mut() = Some(shot.as_bytes().to_vec());
                             }
                             let expected = reference.borrow();
                             let expected = expected.as_ref().unwrap();
@@ -957,9 +997,20 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     || n == 41
                     || (50..=56).contains(&n)
                     || (63..=70).contains(&n)
-                    || (73..=95).contains(&n)
+                    || (73..=200).contains(&n)
                 {
                     let shot = p.window().take_snapshot().unwrap();
+                    // The HWND can resize before Slint receives the new buffer dimensions.
+                    // Let the event loop deliver the resize before clicking the next control.
+                    let expected = panel_size(&p);
+                    if (shot.width(), shot.height()) != (expected.width, expected.height) {
+                        assert!(pending_resize.get() < 4, "stale rendering size at step {n}");
+                        pending_resize.set(pending_resize.get() + 1);
+                        step.set(n);
+                        p.window().request_redraw();
+                        return;
+                    }
+                    pending_resize.set(0);
                     // The Windows software backend leaves the fourth byte unused.
                     // Export the opaque panel as RGB, never as all-transparent RGBA.
                     let rgb: Vec<u8> = shot
@@ -980,11 +1031,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     0..=3 => {
                         let style = theme([0, 1, 4, 2][n]).1;
                         p.set_frame_bg(style.bg);
-                        p.set_s(style);
+                        p.apply_style(style);
                         p.set_compact(false)
                     }
                     4 => {
-                        p.set_s(theme(0).1);
+                        p.apply_style(theme(0).1);
                         p.set_frame_bg(p.get_s().bg);
                     }
                     5 => p.set_page(1),
@@ -995,7 +1046,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     7 => {
                         p.set_page(0);
                         p.set_compact(true);
-                        p.set_s(theme(2).1);
+                        p.apply_style(theme(2).1);
                         p.set_frame_bg(p.get_s().bg);
                         p.set_usb("已連線  COM3".into());
                     }
@@ -1014,7 +1065,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                         }
                     }
                     28 => {
-                        p.set_s(theme(0).1);
+                        p.apply_style(theme(0).1);
                         p.set_frame_bg(p.get_s().bg);
                         p.set_usb("USB 未連線".into());
                     }
@@ -1030,7 +1081,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     41 => {
                         step.set(50);
-                        p.set_s(theme(3).1);
+                        p.apply_style(theme(3).1);
                         p.set_frame_bg(p.get_s().bg);
                     }
                     50 | 51 => click(&p, 100., 36.),
@@ -1044,7 +1095,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                             }
                             _ => {
                                 assert!(p.get_choices());
-                                (220., 145.)
+                                (110., 145.)
                             }
                         };
                         click(&p, x, y);
@@ -1069,14 +1120,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     57 => {
                         for (x, i) in [(184., 1), (65., 0)] {
-                            click(&p, x, 103.);
+                            click(&p, x, 139.);
                             assert_eq!(p.get_current(), i);
                             assert!(p.window().is_visible());
                         }
                         scroll(&p);
                     }
                     58 => {
-                        click(&p, 65., 214.);
+                        click(&p, 65., 250.);
                         assert_eq!(p.get_current(), 9, "grid wheel");
                         p.invoke_edit(0);
                     }
@@ -1094,7 +1145,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     61 => click(&p, 240., 105.),
                     62 => {
                         assert!(p.get_choices());
-                        click(&p, 220., 249.);
+                        click(&p, 110., 211.);
                     }
                     63 => {
                         assert_eq!(p.get_s().kind, 4);
@@ -1107,10 +1158,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     66 => p.set_page(1),
                     67 => {
-                        eprintln!("Neo selection passed");
+                        eprintln!("Halo selection passed");
                         p.set_page(0);
                         p.set_compact(true);
-                        p.set_s(theme(0).1);
+                        p.apply_style(theme(0).1);
                         p.set_frame_bg(p.get_s().bg);
                         p.set_current(p.get_entries().row_count() as i32 - 1);
                     }
@@ -1122,14 +1173,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                         refresh(&p, &c, None);
                     }
                     69 => {
-                        p.set_s(theme(3).1);
+                        p.apply_style(theme(3).1);
                         p.set_frame_bg(p.get_s().bg);
                     }
                     70 => {
                         p.set_page(1);
                         p.set_choices(true);
                     }
-                    71 => click(&p, 25., 180.),
+                    71 => click(&p, 10., 180.),
                     72 => {
                         assert!(!p.get_choices());
                         assert_eq!(p.get_page(), 0);
@@ -1140,7 +1191,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                         c.active_status_id = c.statuses.last().unwrap().id.clone();
                         refresh(&p, c, None);
                     }
-                    73 => click(&p, 60., 256.),
+                    73 => click(&p, 60., 292.),
                     74 => {
                         assert_eq!(p.get_page(), 2);
                         let i = p.get_entries().row_count() as i32 - 1;
@@ -1183,7 +1234,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                         assert!(p.get_compact(), "switch to text");
                         click(&p, 22., 100.);
                     }
-                    82 => click(&p, 62., 253.),
+                    82 => click(&p, 62., 289.),
                     83 => {
                         assert_eq!(p.get_page(), 2);
                         p.invoke_switch_theme(2);
@@ -1200,7 +1251,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     87 => {
                         assert!(p.get_choices());
-                        click(&p, 205., 125.);
+                        click(&p, 110., 145.);
                     }
                     88 => {
                         assert_eq!(p.get_s().kind, 0);
@@ -1225,13 +1276,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     92 => {
                         p.window()
                             .dispatch_event(slint::platform::WindowEvent::PointerMoved {
-                                position: slint::LogicalPosition::new(194., 154.),
+                                position: slint::LogicalPosition::new(194., 190.),
                             });
                     }
                     93 => {
                         p.window()
                             .dispatch_event(slint::platform::WindowEvent::PointerPressed {
-                                position: slint::LogicalPosition::new(194., 154.),
+                                position: slint::LogicalPosition::new(194., 190.),
                                 button: slint::platform::PointerEventButton::Left,
                             });
                     }
@@ -1239,14 +1290,154 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                         assert_eq!(p.get_current(), 0);
                         p.window()
                             .dispatch_event(slint::platform::WindowEvent::PointerReleased {
-                                position: slint::LogicalPosition::new(194., 154.),
+                                position: slint::LogicalPosition::new(194., 190.),
                                 button: slint::platform::PointerEventButton::Left,
                             });
                     }
                     95 => {
                         assert_eq!(p.get_current(), 4);
                         eprintln!("Press and release passed");
-                        slint::quit_event_loop().unwrap()
+                        p.set_page(1);
+                    }
+                    96 => click(&p, 245., 105.),
+                    97 => {
+                        assert!(p.get_choices());
+                        click(&p, 110., 211.);
+                    }
+                    98 => {
+                        assert_eq!(p.get_s().kind, 4);
+                        assert_eq!(p.global::<HaloArt>().get_second(), 8);
+                        p.set_page(0);
+                    }
+                    99 => click(&p, 322., 66.),
+                    100 => {
+                        assert_eq!(p.get_page(), 1);
+                        click(&p, 210., 152.);
+                        p.set_page(0);
+                    }
+                    101 => {
+                        assert!(!p.get_compact());
+                        click(&p, 59., 506.);
+                    }
+                    102 => {
+                        assert_eq!(p.get_page(), 2);
+                        check_hidden.set(true);
+                        tray_click(WM_LBUTTONUP);
+                    }
+                    103 => {
+                        assert_eq!(p.get_s().kind, 4);
+                        assert_eq!(p.get_page(), 0);
+                        assert!(!p.get_compact());
+                        p.set_page(1);
+                    }
+                    104 => {
+                        click(&p, 269., 102.);
+                        assert!(p.get_choices());
+                        eprintln!("Halo theme, settings, text, images and editor passed");
+                        p.set_page(0);
+                        p.set_choices(false);
+                        p.invoke_switch_theme(0);
+                        p.invoke_action(11);
+                    }
+                    105..=128 => {
+                        let k = (n - 105) / 3;
+                        let k = if k >= 4 { k + 1 } else { k };
+                        assert_eq!(p.get_s().kind, k as i32);
+                        match (n - 105) % 3 {
+                            0 => {
+                                assert!(p.get_compact() && p.get_page() == 0);
+                                click(&p, 339., 45.);
+                            }
+                            1 => {
+                                assert_eq!(p.get_page(), 1);
+                                click(&p, 211., 151.);
+                                p.set_page(0);
+                            }
+                            _ => {
+                                assert!(!p.get_compact());
+                                eprintln!("Verified skin {} in both modes", THEMES[k]);
+                                if k + 1 < THEMES.len() {
+                                    p.invoke_switch_theme(if k == 3 { 5 } else { (k + 1) as i32 });
+                                    p.invoke_action(11);
+                                } else {
+                                    p.invoke_switch_theme(0);
+                                    p.invoke_action(11);
+                                    p.invoke_select(0);
+                                    point(&p, 4., 4.);
+                                }
+                            }
+                        }
+                    }
+                    129..=155 => {
+                        let k = (n - 129) / 3;
+                        assert_eq!(p.get_s().kind, k as i32);
+                        let position =
+                            slint::LogicalPosition::new(194., if k == 4 { 218. } else { 190. });
+                        let button = slint::platform::PointerEventButton::Left;
+                        match (n - 129) % 3 {
+                            0 => p.window().dispatch_event(
+                                slint::platform::WindowEvent::PointerPressed { position, button },
+                            ),
+                            1 => {
+                                assert_eq!(p.get_current(), 0, "selection changed on press");
+                                p.window().dispatch_event(
+                                    slint::platform::WindowEvent::PointerReleased {
+                                        position,
+                                        button,
+                                    },
+                                );
+                            }
+                            _ => {
+                                assert_eq!(p.get_current(), 4);
+                                eprintln!("Press passed {}", THEMES[k]);
+                                if k + 1 < THEMES.len() {
+                                    p.invoke_select(0);
+                                    p.invoke_switch_theme((k + 1) as i32);
+                                } else {
+                                    p.invoke_select(0);
+                                    p.invoke_switch_theme(0);
+                                    p.invoke_action(10);
+                                }
+                                point(&p, 4., 4.);
+                            }
+                        }
+                    }
+                    // Compare idle and hovered photo keys, then check the editor and picker.
+                    156..=200 => {
+                        let k = (n - 156) / 5;
+                        assert_eq!(p.get_s().kind, k as i32);
+                        match (n - 156) % 5 {
+                            0 => {
+                                assert!(
+                                    !p.get_compact() && p.get_page() == 0 && p.get_current() == 0
+                                );
+                                point(&p, 68., if k == 4 { 205. } else { 170. });
+                            }
+                            1 => {
+                                point(&p, 4., 4.);
+                                p.invoke_edit(0);
+                            }
+                            2 => {
+                                assert_eq!(p.get_page(), 2);
+                                p.set_page(1);
+                            }
+                            3 => {
+                                assert_eq!(p.get_page(), 1);
+                                click(&p, 269., 102.);
+                            }
+                            _ => {
+                                assert!(p.get_choices());
+                                click(&p, 269., 102.);
+                                assert!(!p.get_choices());
+                                eprintln!("Photo, editor and picker passed {}", THEMES[k]);
+                                if k + 1 == THEMES.len() {
+                                    slint::quit_event_loop().unwrap();
+                                } else {
+                                    p.set_page(0);
+                                    p.invoke_switch_theme((k + 1) as i32);
+                                }
+                            }
+                        }
                     }
                     _ => slint::quit_event_loop().unwrap(),
                 }
