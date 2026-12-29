@@ -73,7 +73,7 @@ def run(capture=None):
             (d / 'themes' / 'broken.json').write_text('{"name":"bad","background":"bad"}')
             c._reload_themes()
             pump()
-            assert 'sakura' in c.skins and 'broken.json' in c.bad_skins
+            assert 'minecraft' in c.skins and 'broken.json' in c.bad_skins
             c.set_notice('')
             pump()
             box = c.theme_box
@@ -85,17 +85,17 @@ def run(capture=None):
                 capture(root, 'dropdown')
             menu = root.tk.call('ttk::combobox::PopdownWindow', str(box))
             lb = str(menu) + '.f.l'
-            x, y, w, h = root.tk.call(lb, 'bbox', list(c.skins).index('sakura'))
+            x, y, w, h = root.tk.call(lb, 'bbox', list(c.skins).index('minecraft'))
             for event in ('<Motion>', '<ButtonPress-1>', '<ButtonRelease-1>'):
                 root.tk.call('event', 'generate', lb, event, '-x', x + 3, '-y', y + 3)
             pump()
-            assert c.config['theme'] == 'sakura' and root.winfo_viewable(), c.config['theme']
-            assert app.ConfigStore(d).load()['theme'] == 'sakura'
+            assert c.config['theme'] == 'minecraft' and root.winfo_viewable(), c.config['theme']
+            assert app.ConfigStore(d).load()['theme'] == 'minecraft'
             print('PASS native dropdown, JSON theme, invalid file handling')
             if capture:
                 capture(root, 'settings')
             assert c.skins['samsung_dark']['ornament'] == 'oneui_dark'
-            assert 'glass' not in c.skins and {'soft', 'lofi'} <= c.skins.keys()
+            assert 'glass' not in c.skins and {'soft', 'island'} <= c.skins.keys() and 'lofi' not in c.skins
             sizes = {}
             for theme, mode in [(t, m) for t in c.skins for m in ('compact', 'images')]:
                 c.theme_box.current(list(c.skins).index(theme))
@@ -104,9 +104,31 @@ def run(capture=None):
                 c.choices['display_mode', mode].invoke()
                 pump()
                 assert c.root.winfo_viewable() and c.settings_open
+                assert c.seconds_bar.winfo_viewable() and c.seconds_bar.winfo_height() == 6
                 saved = app.ConfigStore(d).load()
                 assert saved['theme'] == theme and saved['display_mode'] == mode
                 assert isinstance(c.buttons[0][1], app.ui.StatusTile) == (mode == 'images')
+                if theme == 'island':
+                    button = c.buttons[1][1]
+                    def label_position():
+                        items = button.find_all()
+                        label = next(item for item in items if button.type(item) == 'text')
+                        x, y = button.coords(label)
+                        return x, y - button.coords(items[0])[1]
+
+                    origin = label_position()
+                    button.event_generate('<ButtonPress-1>', x=12, y=12)
+                    pump(0.32)
+                    assert button.travel > 0.9 and button.content_offset() >= 2
+                    assert label_position() == origin
+                    button.event_generate('<ButtonRelease-1>', x=12, y=12)
+                    pump(0.42)
+                    assert abs(button.travel) < 0.05 and button.selection > 0.95
+                    assert label_position() == origin
+                    button.event_generate('<Leave>')
+                    button.event_generate('<FocusOut>')
+                    pump(0.3)
+                    assert button.content_offset() == 0 and label_position() == origin
                 c.buttons[0][1].invoke()
                 pump()
                 for opened in (False, True):

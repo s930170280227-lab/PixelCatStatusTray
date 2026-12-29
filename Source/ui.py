@@ -469,6 +469,26 @@ def paint_scene(root, w, h, settings):
 def panel_face(widget, w, h, a, b, edge):
     bg = widget['bg']
     kind = STYLE['ornament']
+    if kind == 'blocks':
+        img = Image.new('RGB', (w, h), bg)
+        tile = gradient(w - 6, h - 6, a, b).copy()
+        tile.paste('#EFEBDD', (0, 0), materials.stone_grain(w - 6, h - 6, widget.etching or 0))
+        img.paste(tile, (3, 3))
+        d = ImageDraw.Draw(img)
+        light = blend(a, '#FFFFFF', 0.34)
+        shade = blend(b, '#000000', 0.47)
+        if widget.pressed:
+            light, shade = shade, light
+        d.rectangle(
+            (2, 2, w - 3, h - 3),
+            outline=edge if widget.active or widget.hover or widget.focused else '#100F0F',
+            width=2,
+        )
+        d.line([(4, h - 5), (4, 4), (w - 5, 4)], fill=light, width=2)
+        d.line([(5, h - 6), (w - 6, h - 6), (w - 6, 5)], fill=shade, width=2)
+        if widget.active and widget.etching is not None:
+            d.rectangle((7, 7, 11, 11), fill=AQUA)
+        return img
     if kind == 'soft':
         depth = max(widget.travel, widget.selection * 0.92)
         return materials.relief((w, h), bg, gradient(w, h, a, b), STYLE['radius'], depth, widget.focused)
@@ -476,20 +496,21 @@ def panel_face(widget, w, h, a, b, edge):
     if kind in ('lofi', 'island') and getattr(root, 'sky', None):
         x = widget.winfo_rootx() - root.winfo_rootx()
         y = widget.winfo_rooty() - root.winfo_rooty()
+        if kind == 'island':
+            # Sample the sky at the moving face's position so the stars stay still.
+            y += widget.content_offset()
         rect = (x, y, x + w, y + h)
         img = root.sky[0].crop(rect)
         behind = root.sky[1].crop(rect)
         weight = 0.91 if widget.kind == 'primary' else 0.69 + 0.16 * widget.selection
         plate = Image.blend(behind, gradient(w, h, a, b), weight)
+        if kind == 'island':
+            return materials.sunset_glass(
+                img, plate, gradient(w, h, AQUA, LILAC), STYLE['radius'],
+                widget.travel, widget.level, widget.selection, widget.focused,
+            )
         r = min(14, h // 2 - 3)
         img.paste(plate.crop((3, 3, w - 3, h - 3)), (3, 3), mask(w - 6, h - 6, r))
-        if kind == 'island':
-            rim = gradient(w, h, AQUA, LILAC)
-            border = Image.new('L', (w, h))
-            border.paste(mask(w - 6, h - 6, r), (3, 3))
-            border.paste(0, (4, 4), mask(w - 8, h - 8, r - 1))
-            brightness = 0.13 + 0.72 * widget.selection + 0.14 * widget.level
-            img.paste(rim, (0, 0), border.point(lambda v: v * brightness))
         if widget.focused:
             ImageDraw.Draw(img).rounded_rectangle((3, 3, w - 4, h - 4), r, outline=AQUA)
         return img
@@ -553,7 +574,7 @@ class Button(tk.Canvas):
         if getattr(self, name) == value:
             return
         setattr(self, name, value)
-        if name == 'pressed' and value and STYLE['ornament'] == 'soft' and ANIMATE:
+        if name == 'pressed' and value and STYLE['ornament'] in ('soft', 'island') and ANIMATE:
             self.velocity = 0.55
         if self.job is None:
             self.animate()
@@ -570,7 +591,7 @@ class Button(tk.Canvas):
                 target -= diff * 0.60
                 pending = True
             setattr(self, attr, target)
-        if STYLE['ornament'] == 'soft':
+        if STYLE['ornament'] in ('soft', 'island'):
             target = float(self.pressed)
             if ANIMATE and self.winfo_viewable():
                 self.velocity = (self.velocity + (target - self.travel) * 0.38) * 0.61
@@ -584,6 +605,13 @@ class Button(tk.Canvas):
         self.draw()
         if pending:
             self.job = self.after(16, self.animate)
+
+    def content_offset(self):
+        if STYLE['ornament'] in ('soft', 'island'):
+            return round(2.5 * self.travel - self.level * (1 - max(0, self.travel)))
+        if STYLE['ornament'] == 'lofi':
+            return 0
+        return 2 if self.pressed else -round(self.level)
 
     def draw(self):
         w, h = self.winfo_width(), self.winfo_height()
@@ -619,13 +647,9 @@ class Button(tk.Canvas):
             b = blend(b, AQUA, t * 0.10)
         if self.focused:
             edge = TEXT
-        if self.pressed and STYLE['ornament'] != 'soft':
+        if self.pressed and STYLE['ornament'] not in ('soft', 'island'):
             a, b = blend(a, BG, 0.26), blend(b, BG, 0.26)
-        y = 2 if self.pressed else -round(t)
-        if STYLE['ornament'] == 'soft':
-            y = round(2.5 * self.travel - t * (1 - max(0, self.travel)))
-        elif STYLE['ornament'] in ('lofi', 'island'):
-            y = 0
+        y = self.content_offset()
         icon = self.icon or (
             '\ue73e' if STYLE['ornament'] in ('oneui', 'frosted', 'oneui_dark') and self.active else ''
         )
@@ -643,19 +667,27 @@ class Button(tk.Canvas):
         self.image = ImageTk.PhotoImage(img, master=self)
         self.delete('all')
         self.create_image(0, y, image=self.image, anchor='nw')
-        limit = w - (46 if icon else 16)
+        limit = w - (46 if self.icon else 16)
         txt = fit_label(self, self.text, limit, self.font)
-        cx = (w - self.font.measure(txt) + (23 if icon else 0)) // 2
-        cy = h // 2 - (0 if self.kind == 'toolbar' or STYLE['ornament'] in ('lofi', 'soft') else 2) + y
-        if icon:
+        # Center on the painted face. Segoe UI Variable's Chinese fallback
+        # draws below the line midpoint on Windows.
+        cx = w // 2 + (11 if self.icon else 0)
+        cy = h // 2 + y
+        if self.kind != 'toolbar' and STYLE['ornament'] not in ('soft', 'lofi'):
+            cy -= 2
+        if STYLE['ornament'] == 'island' and self.kind == 'toolbar':
+            cy -= 2
+        if icon and (self.icon or w - self.font.measure(txt) >= 46):
             self.create_text(
-                cx - 16,
+                cx - self.font.measure(txt) // 2 - (16 if self.icon else 13),
                 cy,
                 text=icon,
                 font=('Segoe MDL2 Assets', -15),
                 fill=tint if self.kind == 'toolbar' else fg,
             )
-        self.create_text(cx, cy, text=txt, font=self.font, anchor='w', fill=fg)
+        if STYLE['ornament'] == 'blocks' and self.kind not in ('toolbar', 'primary'):
+            self.create_text(cx + 1, cy + 2, text=txt, font=self.font, anchor='center', fill='#1C1B18')
+        self.create_text(cx, cy, text=txt, font=self.font, anchor='center', fill=fg)
 
 
 class Island(tk.Canvas):
@@ -844,23 +876,21 @@ class StatusTile(Button):
             else blend(STYLE['button_end'], STYLE['selected'], self.selection)
         )
         img = panel_face(self, w, h, blend(bg, LILAC, t * 0.25), bg, edge).copy()
-        inset = 7 if STYLE['ornament'] == 'soft' else 5
+        inset = 7 if STYLE['ornament'] in ('soft', 'blocks', 'island') else 5
         iw, ih = w - 2 * inset, h - 32 - (inset - 5)
         art = ImageOps.pad(self.art, (iw, ih), color=BG, method=Image.Resampling.LANCZOS)
-        if self.pressed:
+        y = self.content_offset()
+        if STYLE['ornament'] == 'island':
+            art = Image.blend(art, Image.new('RGB', art.size, BG), 0.18 * min(1, max(0, self.travel)))
+        elif self.pressed:
             art = Image.blend(art, Image.new('RGB', art.size, BG), 0.20)
         img.paste(art, (inset, inset - 1), mask(iw, ih, 0 if CLASSIC else max(0, STYLE['radius'] - 2)))
         self.image = ImageTk.PhotoImage(img, master=self)
         self.delete('all')
-        y = 2 if self.pressed else -round(t)
-        if STYLE['ornament'] == 'soft':
-            y = round(2.5 * self.travel - t * (1 - max(0, self.travel)))
-        elif STYLE['ornament'] in ('lofi', 'island'):
-            y = 0
         self.create_image(0, y, image=self.image, anchor='nw')
         self.create_text(
             w // 2,
-            h - 17 + y,
+            h - 17 + y - (2 if STYLE['ornament'] == 'island' else 0),
             text=fit_label(self, self.text, w - 16, self.font),
             fill=blend(
                 TEXT,
@@ -872,5 +902,6 @@ class StatusTile(Button):
         if self.active:
             x = w - 20
             mark = STYLE['selected'] if STYLE['ornament'] in ('oneui', 'frosted', 'oneui_dark') else AQUA
-            self.create_oval(x - 10, y + 8, x + 10, y + 28, fill=mark, outline=INK)
+            badge = self.create_rectangle if STYLE['ornament'] == 'blocks' else self.create_oval
+            badge(x - 10, y + 8, x + 10, y + 28, fill=mark, outline=INK)
             self.create_line(x - 5, y + 18, x - 1, y + 22, x + 5, y + 14, fill=INK, width=2)

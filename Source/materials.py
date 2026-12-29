@@ -48,6 +48,30 @@ def relief(size, bg, paint, r, depth, focus):
     return img
 
 
+def sunset_glass(scene, plate, rim, radius, travel, hover, selected, focused):
+    """Keep the sky stationary while the light shifts from outside to inside."""
+    w, h = scene.size
+    face, light, shadow, upper, lower = relief_masks(w, h, radius)
+    press = min(1, max(0, travel))
+    depth = press + (1 - press) * 0.68 * selected
+    glow = selected + (1 - selected) * hover * 0.75
+    box = (0, 0, w, h)
+    scene.paste('#030214', box, shadow.point(lambda v: v * 0.95 * (1 - depth)))
+    scene.paste(rim, box, light.point(lambda v: v * (0.22 + 0.68 * glow) * (1 - press)))
+    scene.paste(plate, box, face)
+    scene.paste('#100721', box, face.point(lambda v: v * press * 0.28))
+    for mask, strength in ((upper, 1 - depth), (lower, depth)):
+        scene.paste('#060315', box, mask.point(lambda v: v * (1 - strength) * 0.95))
+        scene.paste(rim, box, mask.point(lambda v: v * strength * (0.36 + 0.5 * glow)))
+    if glow or focused:
+        edge = Image.new('L', scene.size)
+        ImageDraw.Draw(edge).rounded_rectangle(
+            (4, 3, w - 5, h - 5), radius, fill=None, outline=255 if focused else round(235 * glow)
+        )
+        scene.paste('#FFF7EF' if focused else rim, box, edge)
+    return scene
+
+
 BRANDS = {'oneui': 'samsung', 'oneui_dark': 'samsung', 'rog': 'rog', 'slash': 'amd', 'circuit': 'nvidia'}
 
 
@@ -287,20 +311,28 @@ def horizon(w, h, settings):
         x, y = rng.randrange(w), rng.randrange(46, h)
         d.point((x, y), fill=(186, 192, 255, rng.randrange(30, 148)))
     # Diffuse reflections of the sunset under the tiles.
-    for x0 in (0, w):
+    for x0, color in ((0, '#773BD4'), (w, '#FF644B')):
+        glow = Image.new('L', sky.size)
+        rings = ImageDraw.Draw(glow)
         for r in range(194, 0, -3):
-            d.ellipse((x0 - r, h - 66 - r, x0 + r, h - 66 + r), fill=(122, 60, 67, 3))
-    scene = Image.new('RGB', (240, 48), '#080B18')
+            rings.ellipse((x0 - r, h - 66 - r, x0 + r, h - 66 + r), fill=int(80 * (1 - r / 194)**2))
+        sky.paste(color, (0, 0, w, h), glow)
+    # Violet twilight, with the sun just right of the cat's silhouette.
+    bands = Image.new('RGB', (1, 7))
+    bands.putdata([ImageColor.getrgb(c) for c in (
+        '#080B18', '#21184E', '#613181', '#BC417E', '#FF7857', '#FFBF69', '#FF8360'
+    )])
+    scene = bands.resize((240, 48), Image.Resampling.BICUBIC)
     d = ImageDraw.Draw(scene, 'RGBA')
-    for r in range(145, 0, -1):
-        t = 1 - r / 145
-        ry = r * 0.29
-        d.ellipse(
-            (120 - r, 37 - ry, 120 + r, 37 + ry),
-            fill=(int(9 + 246 * min(1, t**1.6 * 1.55)), int(12 + 201 * t**2), int(29 + 86 * t)),
-        )
+    for r in range(42, 0, -1):
+        d.ellipse((150 - r, 30 - r, 150 + r, 30 + r), fill=(255, 173, 80, 9))
     for _ in range(90):
-        d.point((rng.randrange(240), rng.randrange(22)), fill=(210, 212, 255, rng.randrange(45, 195)))
+        d.point((rng.randrange(240), rng.randrange(16)), fill=(210, 212, 255, rng.randrange(45, 195)))
+    for dy in range(-11, 12):
+        if dy in (2, 5, 8):
+            continue
+        dx = round(math.sqrt(121 - dy * dy))
+        d.line((150 - dx, 30 + dy, 150 + dx, 30 + dy), fill=(255, 233 - 2 * dy, 157 - 6 * dy))
     for _ in range(46):
         x, y = rng.randrange(240), rng.randrange(16, 40)
         for i in range(rng.randrange(3, 10)):
@@ -308,7 +340,7 @@ def horizon(w, h, settings):
             b = y - i * 0.6 + rng.random() * 1.5
             d.ellipse(
                 (a, b, a + 9, b + rng.random() * 2),
-                fill=rng.choice([(42, 18, 41, 85), (255, 141, 78, 73)]),
+                fill=rng.choice([(90, 23, 86, 48), (255, 173, 114, 65)]),
             )
     for x in range(0, 240, 7):
         top = 40 - rng.randrange(7) + int(4 * math.sin(x / 240 * math.pi))
@@ -341,3 +373,146 @@ def horizon(w, h, settings):
             fade.putpixel((x, y), int(255 * min(1, x / 40, (239 - x) / 40, y / 10, (47 - y) / 3)))
     sky.paste(scene, (w // 2 - 120, y0 - 48), fade)
     return sky, sky.filter(ImageFilter.GaussianBlur(4))
+
+
+def block_title(bg):
+    # Original bitmap lettering and a small grass-topped cube.
+    im = Image.new('RGB', (70, 16), bg)
+    d = ImageDraw.Draw(im)
+    rng = random.Random(91)
+    for x in range(14):
+        y0 = abs(6 - x) // 2 + 1
+        for y in range(y0, 16 - y0):
+            grass = y < 8 - y0 + rng.randrange(2)
+            color = rng.choice(
+                ('#82BE45', '#72A639', '#A3D74D') if grass else ('#7D5036', '#986342', '#B17B51')
+            )
+            if x > 6 and y >= 7 - y0:
+                color = tuple(int(v * 0.71) for v in ImageColor.getrgb(color))
+            d.point((x, y), fill=color)
+    letters = {
+        'P': [30, 17, 17, 30, 16, 16, 16],
+        'I': [31, 4, 4, 4, 4, 4, 31],
+        'X': [17, 17, 10, 4, 10, 17, 17],
+        'E': [31, 16, 16, 30, 16, 16, 31],
+        'L': [16, 16, 16, 16, 16, 16, 31],
+        'C': [15, 16, 16, 16, 16, 16, 15],
+        'A': [14, 17, 17, 31, 17, 17, 17],
+        'T': [31, 4, 4, 4, 4, 4, 4],
+    }
+    for i, ch in enumerate('PIXELCAT'):
+        x = 17 + 6 * i + 3 * (i >= 5)
+        for y, bits in enumerate(letters[ch]):
+            for j in range(5):
+                if bits & (16 >> j):
+                    d.point((x + j, y + 6), fill='#635F57')
+                    d.point((x + j, y + 4), fill='#FCF9EB' if y < 4 else '#D5D0C4')
+    return im.resize((140, 32), Image.Resampling.NEAREST)
+
+
+@lru_cache(24)
+def stone_grain(w, h, seed):
+    rng = random.Random(84 + seed)
+    texture = Image.new('L', (w // 4, h // 4))
+    texture.putdata([rng.choice((0, 0, 0, 9, 13, 21)) for _ in range(texture.width * texture.height)])
+    return texture.resize((w, h), Image.Resampling.NEAREST)
+
+
+@lru_cache(24)
+def seconds_track(w, kind, bg, accent):
+    # Paint the unlit and lit strips once. The clock reveals one sixtieth at a time.
+    layers = []
+    for on in (False, True):
+        img = Image.new('RGB', (w, 6), bg)
+        d = ImageDraw.Draw(img)
+        if kind in ('blocks', 'none', 'lofi'):
+            if kind == 'blocks':
+                d.rectangle((0, 0, w, 5), fill='#100F0E')
+            for i in range(60):
+                x = round(i * w / 60)
+                end = round((i + 1) * w / 60) - 1
+                if kind == 'lofi':
+                    top = (2, 0, 1, 3, 1, 0, 2)[i % 7]
+                    d.rectangle((x, top, end, 5), fill='#14152A')
+                    for y in range(top + 1, 6, 3):
+                        for j in (1, 4):
+                            if (i + j + y) % 4:
+                                d.line(
+                                    (x + j, y, x + j + 1, y),
+                                    fill=('#FFCA83' if i % 3 else '#FF9079') if on else '#41405B',
+                                )
+                elif kind == 'blocks':
+                    d.rectangle((x + 2, 1, end, 4), fill='#75BB2D' if on else '#423B31')
+                    if on:
+                        d.line((x + 2, 1, end, 1), fill='#D1FF72')
+                else:
+                    d.rectangle((x, 0, end - 1, 5), fill=accent if on else '#3D4B60')
+                    d.rectangle((x + 1, 1, end - 1, 5), fill='#38A953' if on else '#121B29')
+        elif kind == 'slash':
+            for x in range(-5, w, 10):
+                d.polygon(
+                    [(x, 5), (x + 5, 0), (x + 11, 0), (x + 6, 5)],
+                    fill=('#FF883E' if x % 40 == 35 else '#FE4833') if on else '#502C2A',
+                )
+        elif kind == 'circuit':
+            color = accent if on else '#384629'
+            for x in range(0, w, 36):
+                d.line(
+                    [(x, 3), (x + 9, 3), (x + 12, 0), (x + 24, 0), (x + 27, 3), (x + 36, 3)], fill=color
+                )
+                d.line((x + 10, 5, x + 25, 5), fill=color)
+                d.rectangle((x + 2, 2, x + 5, 4), fill=color)
+        elif kind in ('rog', 'island'):
+            palette = (
+                ['#FA175F', '#FF783E', '#FFE75B', '#36EAC1', '#4779FF', '#C040FF', '#FA175F']
+                if kind == 'rog'
+                else ['#925CFF', '#F472B8', '#FF9C65']
+            )
+            colors = list(map(ImageColor.getrgb, palette))
+            for x in range(w):
+                k, t = divmod(x * (len(colors) - 1) / w, 1)
+                a, b = colors[int(k) : int(k) + 2]
+                rgb = tuple(round(i + (j - i) * t) for i, j in zip(a, b))
+                d.line((x, 2, x, 3), fill=rgb if on else '#383044')
+                if on:
+                    d.point((x, 4), fill=tuple(i // 2 for i in rgb))
+        elif kind == 'wilds':
+            d.rectangle((0, 0, w, 5), fill='#9B8053')
+            d.rectangle((0, 1, w, 4), fill='#EABD54' if on else '#362F21')
+            d.line((0, 1, w, 1), fill='#FFE999' if on else '#17180E')
+            for x in range(0, w, 40):
+                d.polygon([(x - 3, 0), (x, 3), (x + 3, 0)], fill='#72552E')
+                d.point((x, 1), fill='#FCE09F')
+        elif kind == 'soft':
+            light = sum(ImageColor.getrgb(bg)) > 400
+            d.rounded_rectangle((6, 0, w - 7, 5), 3, fill='#FFFFFF' if light else '#616A9C')
+            d.rounded_rectangle((6, 0, w - 7, 4), 2, fill='#A5B1BE' if light else '#202548')
+            d.rounded_rectangle(
+                (7, 1, w - 8, 4), 2, fill=accent if on else ('#D1D9E2' if light else '#32385D')
+            )
+        else:
+            dark = kind == 'oneui_dark'
+            color = '#D7CDBF' if dark else '#6BAFFF' if kind == 'oneui' else accent
+            d.rounded_rectangle(
+                (6, 1, w - 7, 4), 2, fill=color if on else ('#494747' if dark else '#CED9E8')
+            )
+        layers.append(img)
+    return tuple(layers)
+
+
+def seconds_frame(track, second, kind):
+    off, on = track
+    img = off.copy()
+    inset = 6 if kind in ('oneui', 'oneui_dark', 'soft') else 0
+    x = inset + round(second * (img.width - 2 * inset) / 60)
+    if second:
+        img.paste(on.crop((0, 0, x, 6)), (0, 0))
+        d = ImageDraw.Draw(img)
+        if kind == 'island':
+            d.line((x - 5, 2, x + 4, 2), fill='#FFD2BD')
+            d.polygon([(x, 0), (x + 2, 3), (x, 5), (x - 2, 3)], fill='#FFF6EB')
+        elif kind in ('oneui', 'oneui_dark', 'soft'):
+            d.ellipse((x - 2, 1, x + 1, 4), fill=on.getpixel((x - 1, 2)))
+        elif kind == 'rog':
+            d.line((x - 3, 5, x + 2, 0), fill='#FFFFFF', width=2)
+    return img

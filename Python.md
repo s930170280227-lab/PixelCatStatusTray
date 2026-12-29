@@ -1,6 +1,10 @@
 # PixelCatStatus Tray · Python
 
-[返回首頁 · Both editions](README.md) · [繁體中文](#繁體中文) · [English](#english)
+[返回首頁 · Both editions](README.md) · [繁體中文](#繁體中文) · [English](#english) · [造型預覽 · Themes](#themes) · [下載 ZIP · Download](https://github.com/s930170280227-lab/PixelCatStatusTray/archive/refs/heads/main.zip)
+
+| 暮窗 Nix | 麥塊 Minecraft |
+| :---: | :---: |
+| ![暮窗 Nix 圖片模式](.github/python/island.png) | ![麥塊 Minecraft 圖片模式](.github/python/minecraft.png) |
 
 ## 繁體中文
 
@@ -12,7 +16,7 @@ PixelCatStatus Tray 是一款輕量化桌面狀態管理工具，適用於個人
 
 - 一鍵切換狀態，並即時同步至 USB 副螢幕。
 - 內建九張像素風貓咪狀態圖片。
-- 提供圖片及文字兩種顯示模式，支援十二款內建造型及自訂造型。
+- 提供圖片及文字兩種顯示模式，支援十一款內建造型及自訂造型。
 - 支援新增、刪除、重新命名及排序狀態，自訂顯示文字。
 - 支援 PNG、JPG/JPEG 及動態 GIF，可直接由 Windows 檔案總管拖曳匯入。
 - 即時圖片預覽及自動等比例縮放。
@@ -49,16 +53,16 @@ PixelCatStatus Tray 是一款輕量化桌面狀態管理工具，適用於個人
 
 ### 自訂造型
 
-在「設定 → 介面造型」可選擇柔光 Soft UI、柔光 靛藍、暮色 Lofi、暮窗 Nix、經典、櫻花、魔物獵人 荒野、NVIDIA、AMD、ROG、SAMSUNG 或 SAMSUNG 深色。程式會自動儲存造型及顯示模式。切換造型時，面板尺寸及按鈕位置維持不變，也不影響 USB 副螢幕的顯示內容。
+在「設定 → 介面造型」可選擇柔光 Soft UI、柔光 霓虹夜、暮窗 Nix、麥塊 Minecraft、經典、魔物獵人 荒野、NVIDIA、AMD、ROG、SAMSUNG 或 SAMSUNG 深色。程式會自動儲存造型及顯示模式。切換造型時，面板尺寸及按鈕位置維持不變，也不影響 USB 副螢幕的顯示內容。
 
-暮窗 Nix 裡有隻看晚霞的黑貓。把滑鼠移到上方的紫色小臉，就能看到目前狀態。柔光 Soft UI 以浮雕光影呈現按鈕的按壓及回彈效果。暮色 Lofi 以城市夜景作為面板背景，搭配半透明按鈕。SAMSUNG 深色採用深灰色圓角卡片及淺藍色選取按鈕，無須啟用 Windows 透明效果。
+每款造型下方都有秒數條，每分鐘歸零。麥塊是經驗條。暮窗 Nix 裡有隻看晚霞的黑貓。把滑鼠移到上方的紫色小臉，就能看到目前狀態。柔光 Soft UI 以浮雕光影呈現按鈕的按壓及回彈效果。SAMSUNG 深色採用深灰色圓角卡片及淺藍色選取按鈕，無須啟用 Windows 透明效果。
 
-[十二款內建造型](Windows/themes/) 皆可編輯。品牌及遊戲造型為非官方設計。
+[十一款內建造型](Windows/themes/) 皆可編輯。品牌及遊戲造型為非官方設計。
 
-**用櫻花造型做出自己的配色**
+**自訂柔光 Soft UI 配色**
 
-1. 在系統匣的貓咪圖示按右鍵，開啟 **設定 → 介面造型**，選「櫻花」就能直接試用。
-2. 點 **資料夾**，在同一個資料夾裡複製 [sakura.json](Windows/themes/sakura.json)，將副本改名為 `peach.json`。執行 EXE 時使用 `Windows/themes/`，執行 Python 時使用 `Source/themes/`。
+1. 在系統匣的貓咪圖示按右鍵，開啟 **設定 → 介面造型**，選「柔光 Soft UI」就能直接試用。
+2. 點 **資料夾**，在同一個資料夾裡複製 [soft.json](Windows/themes/soft.json)，將副本改名為 `peach.json`。執行 EXE 時使用 `Windows/themes/`，執行 Python 時使用 `Source/themes/`。
 3. 用記事本開啟副本，把 `name` 改成「蜜桃」，把 `accent` 改成蜜桃色 `#FFB48C`，以 UTF-8 儲存。
 4. 回到設定按 **重載**，從 **介面造型** 選「蜜桃」。之後修改同一款造型時，保留檔名，儲存後再按「重載」即可。
 
@@ -73,7 +77,7 @@ PixelCatStatus Tray 是一款輕量化桌面狀態管理工具，適用於個人
 | `button`、`button_end`、`selected`、`selected_end` | 一般和選取狀態的按鈕配色，漸層終點用於玻璃基底 |
 | `gradient_start`、`gradient_end` | 玻璃基底的主要按鈕漸層起點與終點 |
 | `radius`、`opacity` | 玻璃圓角半徑為 0–18 的整數，面板不透明度為 0.8–1 |
-| `ornament` | `none` 無裝飾、`wilds` 黃銅角飾、`circuit` 側邊線、`slash` 底線、`orbit` 星點、`oneui` 圓角、`oneui_dark` 深色圓角、`rog` 切角、`frosted` 霧面、`soft` 浮雕、`lofi` 暮色、`island` 暮窗 |
+| `ornament` | `none` 無裝飾、`wilds` 黃銅角飾、`circuit` 側邊線、`slash` 底線、`orbit` 星點、`oneui` 圓角、`oneui_dark` 深色圓角、`rog` 切角、`frosted` 霧面、`soft` 浮雕、`lofi` 暮色、`island` 暮窗、`blocks` 方塊 |
 
 **重載後找不到造型？** 先確認檔名沒有變成 `peach.json.txt`，再檢查名稱是否重複、欄位是否拼錯、最後一行是否多了逗號。顏色請用 `#RRGGBB`，每份檔案最多 32 KiB。若 `classic.json` 遺失或格式有誤，程式會使用內建配色。
 
@@ -128,7 +132,7 @@ PixelCatStatus Tray lets you switch statuses from the Windows system tray and di
 
 - One-click status switching and USB screen synchronization.
 - Nine built-in pixel-art cat illustrations.
-- Image and text buttons, twelve bundled themes and support for custom themes.
+- Image and text buttons, eleven bundled themes and support for custom themes.
 - Add, delete, rename, reorder, and customize statuses and display text.
 - Import PNG, JPG/JPEG, and animated GIF files, including drag-and-drop from Windows Explorer.
 - Live image preview and automatic aspect-ratio-preserving scaling.
@@ -169,14 +173,14 @@ Hover over the cat icon in the Windows notification area to view the current sta
 
 Use **設定 → 介面造型** to change themes. The app remembers your theme and display mode.
 
-The [twelve bundled themes](Windows/themes/) are Soft UI, Soft Indigo (柔光 靛藍), Lofi, Nix, Classic, Sakura, Wilds, NVIDIA, AMD, ROG, SAMSUNG and SAMSUNG 深色 (dark). Changing themes preserves the panel size and button positions. The game and brand themes are unofficial. Themes change the desktop interface only. Your USB display keeps its own artwork and labels.
+The [eleven bundled themes](Windows/themes/) are Soft UI, Soft Neon Night (柔光 霓虹夜), Nix, Minecraft, Classic, Wilds, NVIDIA, AMD, ROG, SAMSUNG and SAMSUNG 深色 (dark). Changing themes preserves the panel size and button positions. The game and brand themes are unofficial. Themes change the desktop interface only. Your USB display keeps its own artwork and labels.
 
-Nix features a cat watching the sunset. Hover over the purple face to see the current status. Soft UI uses raised buttons that depress and spring back. Lofi layers translucent controls over a city at dusk. SAMSUNG 深色 uses charcoal cards and a light blue selection color. It works independently of Windows transparency settings.
+Each theme tracks seconds above the toolbar and resets every minute. Minecraft fills a green bar. Nix features a cat watching the sunset. Hover over the purple face to see the current status. Soft UI uses raised buttons that depress and spring back. SAMSUNG 深色 uses charcoal cards and a light blue selection color. It works independently of Windows transparency settings.
 
-**Create a theme from Sakura**
+**Create a theme from Soft UI**
 
-1. Right-click the tray icon and open **設定 → 介面造型**. Select **櫻花** to try the bundled theme.
-2. Click **資料夾** to open the active folder (`Windows/themes/` for the EXE or `Source/themes/` for Python). Copy [sakura.json](Windows/themes/sakura.json) to `peach.json` in that folder.
+1. Right-click the tray icon and open **設定 → 介面造型**. Select **柔光 Soft UI** to try the bundled theme.
+2. Click **資料夾** to open the active folder (`Windows/themes/` for the EXE or `Source/themes/` for Python). Copy [soft.json](Windows/themes/soft.json) to `peach.json` in that folder.
 3. Edit the copy in a text editor. Change `name` to `Peach` and `accent` to `#FFB48C`. Save as UTF-8.
 4. Click **重載** (Reload), then select **Peach**. Reload again after any edits. Keep the filename stable so the app remembers your selection.
 
@@ -191,7 +195,7 @@ Only `name` is required. Omitted fields inherit defaults from the chosen base.
 | `button`, `button_end`, `selected`, `selected_end` | Normal and selected button colors. Gradient endpoints apply to Glass. |
 | `gradient_start`, `gradient_end` | Primary button gradient in Glass |
 | `radius`, `opacity` | Glass corner radius from 0 to 18 (integer) and panel opacity from 0.8 to 1 |
-| `ornament` | `none`, `wilds` (brass), `circuit`, `slash`, `orbit`, `oneui`, `oneui_dark`, `rog`, `frosted`, `soft`, `lofi` or `island` |
+| `ornament` | `none`, `wilds` (brass), `circuit`, `slash`, `orbit`, `oneui`, `oneui_dark`, `rog`, `frosted`, `soft`, `lofi`, `island` or `blocks` |
 
 **Theme missing?** Check for a hidden `.txt` extension, duplicate names, unknown keys or a trailing comma. Use `#RRGGBB` colors and keep each file at or below 32 KiB. The app falls back to built-in defaults if `classic.json` is missing or invalid.
 
@@ -242,10 +246,35 @@ The build creates `Source/dist/PixelCatStatusTray.exe`, `status_images/` and `th
 
 Run `python -B test_tray.py` from `Source/` in a Windows desktop session. The suite opens windows using temporary data and checks layout, selection, editing and previews. Verify physical USB output separately.
 
+<a id="themes"></a>
+
+## 造型預覽 · Themes
+
+[設定 · Settings](.github/samsung-dark.png) · [管理狀態 · Status editor](.github/python/editor.png) · [造型檔 · Theme files](Windows/themes/)
+
+| 造型 · Theme | 圖片模式 · Images | 文字模式 · Text |
+| --- | :---: | :---: |
+| 柔光 Soft UI | [圖片](.github/soft.png) | [文字](.github/python/soft-text.png) |
+| 柔光 霓虹夜 · Neon Night | [圖片](.github/python/soft-indigo.png) | [文字](.github/python/soft-indigo-text.png) |
+| 暮窗 Nix | [圖片](.github/python/island.png) | [文字](.github/python/island-text.png) |
+| 麥塊 Minecraft | [圖片](.github/python/minecraft.png) | [文字](.github/python/minecraft-text.png) |
+| 經典 Classic | [圖片](.github/python/classic.png) | [文字](.github/python/classic-text.png) |
+| 魔物獵人 荒野 · Wilds | [圖片](.github/python/wilds.png) | [文字](.github/python/wilds-text.png) |
+| NVIDIA | [圖片](.github/python/nvidia.png) | [文字](.github/python/nvidia-text.png) |
+| AMD | [圖片](.github/python/amd.png) | [文字](.github/python/amd-text.png) |
+| ROG | [圖片](.github/python/rog.png) | [文字](.github/python/rog-text.png) |
+| SAMSUNG | [圖片](.github/python/samsung.png) | [文字](.github/python/samsung-text.png) |
+| SAMSUNG 深色 · Dark | [圖片](.github/python/samsung-dark.png) | [文字](.github/python/samsung-dark-text.png) |
+
 ## Project Structure / 專案結構
 
 ```text
 PixelCatStatusTray/
+├── Rust/
+│   ├── Windows/                # PixelCatRust.exe and status_images/
+│   ├── Source/                 # Rust source / Rust 原始碼
+│   ├── previews/
+│   └── README.md
 ├── Windows/
 │   ├── PixelCatStatusTray.exe
 │   ├── themes/

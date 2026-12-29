@@ -450,12 +450,14 @@ class App:
         self.content.pack(padx=12, pady=(self.TOP, self.GAP), fill='both', expand=True)
         header = self._band(self.HEADER)
         header.pack(fill='x', padx=3)
-        self.logo = ImageTk.PhotoImage(load_app_icon(26), master=self.root)
+        blocks = ui.STYLE['ornament'] == 'blocks'
+        logo = ui.materials.block_title(ui.BG) if blocks else load_app_icon(26)
+        self.logo = ImageTk.PhotoImage(logo, master=self.root)
         ui.label(header, image=self.logo).pack(side='left')
         island = ui.STYLE['ornament'] == 'island'
         if island:
             self.island = ui.Island(header)
-        else:
+        elif not blocks:
             ui.label(
                 header,
                 'P I X E L   C A T' if ui.STYLE['ornament'] == 'lofi' else 'Pixel Cat',
@@ -509,7 +511,10 @@ class App:
         row.pack(side='bottom', fill='x', before=self.content)
         row.pack_propagate(False)
         rule = ui.blend(ui.BG, ui.TEXT, 0.19)
-        tk.Frame(row, bg=rule, height=1).pack(fill='x')
+        self.seconds_bar = tk.Canvas(row, height=6, highlightthickness=0, bg=row['bg'])
+        self.seconds_bar.pack(fill='x')
+        self.seconds_bar.bind('<Configure>', self._build_seconds_bar)
+        self.seconds_bar.bind('<Map>', self._build_seconds_bar)
         for index, (title, command, icon) in enumerate(
             (
                 ('管理狀態', self.open_manager, '\ue70f'),
@@ -524,7 +529,32 @@ class App:
         self.exit_btn = button
         self.root.bind('<Escape>', lambda e: self.on_window_close())
 
+    def _build_seconds_bar(self, event):
+        bar = event.widget
+        if bar.winfo_width() < 60:
+            return
+        bar.delete('all')
+        bar.track = ui.materials.seconds_track(
+            bar.winfo_width(), ui.STYLE['ornament'], bar['bg'], ui.AQUA
+        )
+        bar.frame = bar.create_image(0, 0, anchor='nw')
+        self._draw_seconds(datetime.now().second)
+
+    def _draw_seconds(self, second):
+        bar = self.seconds_bar
+        if not hasattr(bar, 'track'):
+            return
+        image = ui.materials.seconds_frame(bar.track, second, ui.STYLE['ornament'])
+        bar.photo = ImageTk.PhotoImage(image, master=bar)
+        bar.itemconfigure(bar.frame, image=bar.photo)
+
     def _update_time(self, now):
+        if (
+            hasattr(self, 'seconds_bar')
+            and self.seconds_bar.winfo_exists()
+            and self.seconds_bar.winfo_viewable()
+        ):
+            self._draw_seconds(now.second)
         stamp = now.strftime('%m/%d   %H:%M:%S')
         if ui.STYLE['ornament'] == 'island':
             days = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')

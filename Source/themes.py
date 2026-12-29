@@ -72,6 +72,7 @@ def parse(raw):
                 'soft',
                 'lofi',
                 'island',
+                'blocks',
             ):
                 raise ValueError(key)
             continue
