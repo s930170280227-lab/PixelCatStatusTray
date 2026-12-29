@@ -56,6 +56,10 @@ Quit the app before updating and keep `status_images/` and `settings.json` besid
 
 ## 造型預覽 · Themes
 
+| 未按下 · Idle | 按住 · Pressed | 已選取 · Selected |
+| :---: | :---: | :---: |
+| ![Liquid Glass，中央的外出中按鈕尚未選取](previews/glass-idle.png) | ![按住外出中，按鈕向內凹](previews/glass-pressed.png) | ![放開後切換到外出中，按鈕保持凹下並顯示勾號](previews/glass-text.png) |
+
 在「設定」開啟[造型選單](previews/theme-menu.png)。Open **設定 → 造型** to switch themes.
 
 | 造型 · Theme | 圖片／文字 · Image / Text | 設定／管理狀態 · Settings / Editor |

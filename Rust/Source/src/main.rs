@@ -997,7 +997,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     || n == 41
                     || (50..=56).contains(&n)
                     || (63..=70).contains(&n)
-                    || (73..=200).contains(&n)
+                    || (73..=227).contains(&n)
                 {
                     let shot = p.window().take_snapshot().unwrap();
                     // The HWND can resize before Slint receives the new buffer dimensions.
@@ -1430,10 +1430,41 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                                 click(&p, 269., 102.);
                                 assert!(!p.get_choices());
                                 eprintln!("Photo, editor and picker passed {}", THEMES[k]);
+                                p.set_page(0);
+                                p.invoke_switch_theme(((k + 1) % THEMES.len()) as i32);
+                                point(&p, 4., 4.);
+                            }
+                        }
+                    }
+                    // Press a photo, drag off it and release. The status must not change.
+                    201..=227 => {
+                        use slint::platform::{PointerEventButton, WindowEvent};
+                        let k = (n - 201) / 3;
+                        let position =
+                            slint::LogicalPosition::new(194., if k == 4 { 205. } else { 170. });
+                        let button = PointerEventButton::Left;
+                        assert_eq!(p.get_s().kind, k as i32);
+                        assert_eq!(p.get_current(), 0);
+                        match (n - 201) % 3 {
+                            0 => {
+                                point(&p, position.x, position.y);
+                                p.window().dispatch_event(WindowEvent::PointerPressed {
+                                    position,
+                                    button,
+                                });
+                            }
+                            1 => {
+                                point(&p, 4., 4.);
+                                p.window().dispatch_event(WindowEvent::PointerReleased {
+                                    position: slint::LogicalPosition::new(4., 4.),
+                                    button,
+                                });
+                            }
+                            _ => {
+                                eprintln!("Cancel passed {}", THEMES[k]);
                                 if k + 1 == THEMES.len() {
                                     slint::quit_event_loop().unwrap();
                                 } else {
-                                    p.set_page(0);
                                     p.invoke_switch_theme((k + 1) as i32);
                                 }
                             }

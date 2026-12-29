@@ -373,8 +373,8 @@ pub(super) fn button(k: i32, lit: bool, h: u32) -> Image {
                 } else {
                     mix(rgb24(0xf6f6fc), rgb24(0xc4c2d0), v)
                 };
-                if y > height - 6. {
-                    c = rgb24(if lit { 0x718c43 } else { 0x91909f });
+                if !lit && y > height - 4. {
+                    c = rgb24(0xaaa8b8);
                 }
                 (c, if lit { 0x475932 } else { 0x6d6a80 }, 1.)
             }

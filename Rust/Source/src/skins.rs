@@ -318,8 +318,8 @@ fn key(k: i32, lit: bool, h: u32) -> Image {
             CLASSIC => {
                 let base = if lit { 0xb4f788 } else { 0x23374c };
                 let mut c = shade(rgb24(base), 14. * (0.5 - v));
-                if y > h as f32 - 5. {
-                    c = rgb24(if lit { 0x73aa61 } else { 0x0c1625 });
+                if !lit && y > h as f32 - 4. {
+                    c = rgb24(0x142839);
                 }
                 if lit
                     && (x - 59.).abs() < 10.
@@ -457,15 +457,26 @@ impl Panel {
     pub fn apply_style(&self, style: Style) {
         let k = style.kind;
         let art = self.global::<SkinArt>();
-        if k != HALO && art.get_kind() != k {
+        if art.get_kind() != k {
             art.set_kind(k);
-            art.set_wall(wall(k));
-            art.set_hero(hero(k));
-            art.set_button(key(k, false, 43));
-            art.set_lit(key(k, true, 43));
-            art.set_photo(key(k, false, 103));
-            art.set_active_photo(key(k, true, 103));
-            art.set_last_tick(-1);
+            art.set_pick_inset(feedback::inset(k, 198, 37, style.rounding.min(15.)));
+            art.set_option_inset(feedback::inset(k, 168, 32, style.rounding.min(12.)));
+            if k == HALO {
+                art.set_gear_inset(feedback::inset(k, 44, 44, 22.));
+            }
+            art.set_raised(feedback::relief(k, 43, false));
+            art.set_sunken(feedback::relief(k, 43, true));
+            art.set_raised_photo(feedback::relief(k, 103, false));
+            art.set_sunken_photo(feedback::relief(k, 103, true));
+            if k != HALO {
+                art.set_wall(wall(k));
+                art.set_hero(hero(k));
+                art.set_button(key(k, false, 43));
+                art.set_lit(key(k, true, 43));
+                art.set_photo(key(k, false, 103));
+                art.set_active_photo(key(k, true, 103));
+                art.set_last_tick(-1);
+            }
         }
         self.set_s(style);
         position::update_clock(self, std::env::args().any(|a| a == "--smoke-test"));

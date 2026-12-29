@@ -42,6 +42,13 @@ export global SkinArt {
     in property <image> lit;
     in property <image> photo;
     in property <image> active-photo;
+    in property <image> raised;
+    in property <image> sunken;
+    in property <image> raised-photo;
+    in property <image> sunken-photo;
+    in property <image> pick-inset;
+    in property <image> option-inset;
+    in property <image> gear-inset;
 }
 
 component Field inherits Rectangle {
@@ -70,6 +77,7 @@ component Field inherits Rectangle {
 component ActionArea inherits TouchArea {
     mouse-cursor:pointer;
     private property <bool> keys-held;
+    out property <bool> held: self.enabled && (keys-held || (self.pressed && self.has-hover));
     out property <bool> show-focus:keys.has-focus && self.enabled;
     callback focused();
     keys := FocusScope {
@@ -112,6 +120,7 @@ component Tile inherits Rectangle {
     property <bool> halo:s.kind == 4;
     property <bool> block:s.kind == 1;
     property <bool> wild:s.kind == 2;
+    property <bool> down:selected || area.held;
     property <bool> lit:selected || primary;
     property <bool> over:area.has-hover && enabled && interactive;
     callback focused();
@@ -133,10 +142,15 @@ component Tile inherits Rectangle {
 
     }
 
+    Image {
+        width:100%; height:100%; image-fit:fill;
+        source:root.photos ? (root.down ? SkinArt.sunken-photo : SkinArt.raised-photo) :
+            (root.down ? SkinArt.sunken : SkinArt.raised);
+    }
     property <length> photo-inset:root.halo ? 11px : root.s.kind == 7 || root.s.kind == 3 ? 10px : 8px;
     if root.photos && root.pic.width > 0 : Image {
-        source:root.pic; x:root.photo-inset; y:root.photo-inset; width:parent.width - 2*self.x;
-        height:parent.height - 29px - self.y; image-fit:contain;
+        source:root.pic; x:root.photo-inset; y:root.photo-inset + (root.down ? 1px : 0px); width:parent.width - 2*self.x;
+        height:parent.height - 30px - root.photo-inset; image-fit:contain;
     }
     if root.photos && root.pic.width == 0 : Glyph {
         text:"\u{e8b9}"; color:root.ink; opacity:0.63; font-size:26px;
@@ -149,7 +163,7 @@ component Tile inherits Rectangle {
     property <length> pad:root.photos ? max(10px,root.photo-inset) : root.choice ? 8px : 6px;
     Rectangle {
         x:root.pad; width:parent.width - self.x*2; clip:true;
-        y:(root.photos ? parent.height - 29px : 0px);
+        y:(root.photos ? parent.height - 29px : 0px) + (root.down ? 1px : 0px);
         height:root.photos ? 25px : parent.height;
         property <length> group-width:min(self.width, caption.preferred-width + root.indent);
         property <bool> narrow:root.choice && root.selected && self.width - self.group-width < 34px;
@@ -171,6 +185,7 @@ component Tile inherits Rectangle {
     }
     if root.over || area.show-focus : Image {
         width:100%; height:100%; image-fit:fill;
+        opacity:area.show-focus ? 1 : root.down ? 0.22 : 0.65;
         source:SkinArt.outline(root.s.kind, root.photos, area.show-focus);
     }
     area := ActionArea { enabled:root.enabled && root.interactive; clicked => {root.tap();} focused => {root.focused();} }
@@ -241,6 +256,7 @@ component HaloHeader inherits Rectangle {
             x:11px; y:13px; width:44px; height:44px; border-radius:22px;
             border-width:1px; border-color:gear.has-hover || gear.show-focus || root.active ? root.s.accent : transparent;
             background:transparent;
+            if gear.held || root.active : Image { width:100%; height:100%; source:SkinArt.gear-inset; image-fit:fill; }
             Glyph {width:100%; height:100%; text:"\u{e713}"; color:gear.has-hover ? root.s.accent : root.s.fg; font-size:21px;}
         }
         Text {y:64px; height:20px; width:100%; horizontal-alignment:center; text:"設定"; color:root.s.muted; font-size:13px;}
@@ -455,6 +471,7 @@ export component Panel inherits Window {
             Rectangle {
                 x:parent.width - self.width - 14px; y:12px; width:198px; height:37px; border-radius:min(15px,root.s.rounding * 1px);
                 background:pick.has-hover ? root.s.top.brighter(10%) : root.s.top;
+                if root.choices || pick.held : Image { width:100%; height:100%; source:SkinArt.pick-inset; image-fit:fill; }
                 border-width:1px; border-color:root.choices || pick.has-hover || pick.show-focus ? root.s.accent : root.s.edge;
                 Text {x:12px; width:158px; height:100%; text:root.themes[root.s.kind].name; font-size:14px; font-weight:600; color:root.s.fg; vertical-alignment:center; overflow:elide;}
                 Glyph {x:168px; width:22px; height:100%; text:root.choices ? "\u{e70e}" : "\u{e70d}"; font-size:12px; color:root.s.fg;}
@@ -491,6 +508,7 @@ export component Panel inherits Window {
                 for t[k] in root.themes : Rectangle {
                     x:mod(k,2)*170px; y:floor(k/2)*33px; width:168px; height:32px; border-radius:min(12px,root.s.rounding * 1px);
                     background:k == root.s.kind ? root.s.active : choose.has-hover ? root.s.top : transparent;
+                    if k == root.s.kind || choose.held : Image { width:100%; height:100%; source:SkinArt.option-inset; image-fit:fill; }
                     property <color> ink:k != root.s.kind ? root.s.fg :
                         root.pulse || root.s.kind == 0 || root.s.kind == 7 ? #12251c : root.s.fg;
                     Rectangle {
