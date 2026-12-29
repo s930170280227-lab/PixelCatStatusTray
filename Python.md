@@ -14,14 +14,14 @@ PixelCatStatus Tray 是一款輕量化桌面狀態管理工具，適用於個人
 
 ### 主要功能
 
-- 一鍵切換狀態，並即時同步至 USB 副螢幕。
+- 按一下即可切換狀態，USB 副螢幕也會即時更新。
 - 內建九張像素風貓咪狀態圖片。
 - 提供圖片及文字兩種顯示模式，支援十一款內建造型及自訂造型。
 - 支援新增、刪除、重新命名及排序狀態，自訂顯示文字。
 - 支援 PNG、JPG/JPEG 及動態 GIF，可直接由 Windows 檔案總管拖曳匯入。
 - 即時圖片預覽及自動等比例縮放。
-- 每個狀態綁定一張獨立圖片，並以狀態名稱命名。
-- 系統匣快捷操作及選擇性開機自動啟動（限打包後的 EXE）。
+- 每個狀態各有一張圖片，檔名與狀態名稱相同。
+- 可從系統匣快速切換狀態，也可設定開機時自動啟動（限執行檔版本）。
 - 局部畫面更新，降低 USB 資料傳輸量。
 - 可攜式設計，設定及圖片皆儲存於程式所在目錄。
 
@@ -35,7 +35,7 @@ PixelCatStatus Tray 是一款輕量化桌面狀態管理工具，適用於個人
 
 #### 使用執行檔
 
-下載 ZIP 並解壓縮至可寫入的資料夾。接上 USB 副螢幕後，開啟 [Windows](Windows/) 資料夾，雙擊 `PixelCatStatusTray.exe` 即可使用，無須安裝 Python。請保留與執行檔同層的 `status_images/` 及 `themes/` 資料夾。
+下載 ZIP 並解壓縮至可寫入的資料夾。接上 USB 副螢幕後，開啟 [Windows](Windows/) 資料夾，按兩下 `PixelCatStatusTray.exe` 即可使用，無須安裝 Python。請保留與執行檔同層的 `status_images/` 及 `themes/` 資料夾。
 
 ### 使用方式
 
@@ -64,13 +64,13 @@ PixelCatStatus Tray 是一款輕量化桌面狀態管理工具，適用於個人
 1. 在系統匣的貓咪圖示按右鍵，開啟 **設定 → 介面造型**，選「柔光 Soft UI」就能直接試用。
 2. 點 **資料夾**，在同一個資料夾裡複製 [soft.json](Windows/themes/soft.json)，將副本改名為 `peach.json`。執行 EXE 時使用 `Windows/themes/`，執行 Python 時使用 `Source/themes/`。
 3. 用記事本開啟副本，把 `name` 改成「蜜桃」，把 `accent` 改成蜜桃色 `#FFB48C`，以 UTF-8 儲存。
-4. 回到設定按 **重載**，從 **介面造型** 選「蜜桃」。之後修改同一款造型時，保留檔名，儲存後再按「重載」即可。
+4. 回到設定，按「**重載**」即可重新載入造型。接著從「**介面造型**」選擇「蜜桃」。日後修改這款造型時，請保留原檔名，儲存後再按一次「重載」即可。
 
 只有 `name` 必填，其他欄位可以省略，程式會沿用基底的預設值。
 
 | 欄位 | 用途 |
 | --- | --- |
-| `name`、`base` | 選單名稱需唯一，長度為 1–24 個可顯示字元。基底可選 `glass`（預設，圓角漸層）或 `classic`（方角純色）。 |
+| `name`、`base` | 選單名稱不可重複，長度為 1–24 個可顯示字元。基底可選 `glass`（預設，圓角漸層）或 `classic`（方角純色）。 |
 | `background`、`panel`、`border` | 視窗底色、卡片底色、邊框 |
 | `text`、`muted`、`ink` | 主要文字、次要文字、亮色按鈕上的文字與圖示 |
 | `accent`、`secondary` | 強調色與滑鼠移入時的輔助色 |
@@ -79,15 +79,15 @@ PixelCatStatus Tray 是一款輕量化桌面狀態管理工具，適用於個人
 | `radius`、`opacity` | 玻璃圓角半徑為 0–18 的整數，面板不透明度為 0.8–1 |
 | `ornament` | `none` 無裝飾、`wilds` 黃銅角飾、`circuit` 側邊線、`slash` 底線、`orbit` 星點、`oneui` 圓角、`oneui_dark` 深色圓角、`rog` 切角、`frosted` 霧面、`soft` 浮雕、`lofi` 暮色、`island` 暮窗、`blocks` 方塊 |
 
-**重載後找不到造型？** 先確認檔名沒有變成 `peach.json.txt`，再檢查名稱是否重複、欄位是否拼錯、最後一行是否多了逗號。顏色請用 `#RRGGBB`，每份檔案最多 32 KiB。若 `classic.json` 遺失或格式有誤，程式會使用內建配色。
+**重新載入後找不到造型？** 先確認檔名沒有變成 `peach.json.txt`，再檢查名稱是否重複、欄位是否拼錯、最後一行是否多了逗號。顏色請用 `#RRGGBB`，每份檔案最多 32 KiB。若 `classic.json` 遺失或格式有誤，程式會使用內建配色。
 
 ### 檔案與備份
 
 每個狀態皆對應 `status_images/` 中的獨立圖片。新增狀態時若未選擇圖片，程式會複製目前選取狀態的圖片並建立同名的新檔案。修改狀態名稱會同步修改圖片檔名。刪除狀態會移除對應圖片。取消編輯則不變更正式檔案。
 
-首次啟動會自動建立 `settings.json`。狀態設定及圖片皆保存在程式同層，因此程式所在目錄須具有寫入權限。USB 驅動的診斷日誌則儲存於 `%APPDATA%/PixelCatStatus/logs/`。
+首次啟動會自動建立 `settings.json`。狀態設定和圖片都會儲存在程式所在的資料夾，因此你需要有該資料夾的寫入權限。USB 驅動程式的診斷記錄檔則儲存於 `%APPDATA%/PixelCatStatus/logs/`。
 
-打包或分享前，請確認 `status_images/` 內沒有私人照片，並避免上傳個人使用的 `settings.json`。打包會直接複製當前的狀態圖片。
+建置或分享程式前，請確認 `status_images/` 內沒有私人照片，並避免上傳個人使用的 `settings.json`。建置時會直接複製目前使用的狀態圖片。
 
 ### 使用 Python 執行
 
@@ -109,7 +109,7 @@ python app.py
 
 也可在已有 `catstatus` Conda 環境的情況下執行 `run_python.bat`。
 
-### 自行打包 EXE
+### 自行建置執行檔
 
 在「Source」資料夾開啟終端機，啟用 Python 環境後執行下列指令。
 
@@ -120,7 +120,7 @@ python -m PyInstaller --noconfirm --clean PixelCatStatus.spec
 
 若已建立 `catstatus` Conda 環境，也可以直接執行 `build_exe.bat`。
 
-打包後，`Source/dist/` 內會有 `PixelCatStatusTray.exe`、`status_images/` 和 `themes/`。請先備份舊的輸出，發布前檢查範例圖，再將執行檔、造型與圖片複製到 `Windows/`。
+建置完成後，`Source/dist/` 內會有 `PixelCatStatusTray.exe`、`status_images/` 和 `themes/`。重新建置前，請先備份上次建置的檔案。發布前請檢查範例圖，再將執行檔、造型與圖片複製到 `Windows/`。
 
 ## English
 
@@ -240,7 +240,7 @@ Alternatively, run `build_exe.bat` with the `catstatus` Conda environment availa
 
 The build creates `Source/dist/PixelCatStatusTray.exe`, `status_images/` and `themes/`. Back up previous builds and check the sample images before copying the output into `Windows/`.
 
-### 回歸測試 · Regression tests
+### 迴歸測試 · Regression tests
 
 在 Windows 的 `Source/` 目錄執行 `python -B test_tray.py`。測試使用暫存資料，會開啟視窗，檢查造型尺寸、連續切換、編輯、圖片及 GIF 預覽。USB 硬體需另行實測。
 
@@ -281,7 +281,7 @@ PixelCatStatusTray/
 │   └── status_images/
 ├── Source/
 │   ├── app.py                  # Main application / 主程式
-│   ├── test_tray.py            # Windows regression suite / 回歸測試
+│   ├── test_tray.py            # Windows regression suite / 迴歸測試
 │   ├── themes.py               # JSON theme loader / 造型讀取
 │   ├── themes/
 │   ├── marks/                  # Theme logos / 造型圖示
@@ -293,7 +293,7 @@ PixelCatStatusTray/
 │   ├── image_processor.py      # Image and GIF processing / 圖片與動畫處理
 │   ├── dirty_rects.py          # Partial screen updates / 局部更新
 │   ├── win_utils.py            # Windows integration / Windows 系統功能
-│   ├── library/                # USB display driver / USB 螢幕驅動
+│   ├── library/                # USB display driver / USB 螢幕驅動程式
 │   ├── status_images/          # Status images / 狀態圖片
 │   ├── PixelCatStatus.ico
 │   ├── PixelCatStatus.spec

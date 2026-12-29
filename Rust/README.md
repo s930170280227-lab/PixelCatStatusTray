@@ -74,7 +74,7 @@ Quit the app before updating and keep `status_images/` and `settings.json` besid
 | Liquid Glass | [圖片](previews/glass.png) · [文字](previews/glass-text.png) | [設定](previews/glass-settings.png) · [管理狀態](previews/glass-editor.png) |
 | 復古掌機 Retro | [圖片](previews/retro.png) · [文字](previews/retro-text.png) | [設定](previews/retro-settings.png) · [管理狀態](previews/retro-editor.png) |
 
-麥塊、荒野和星空可自訂背景。將自己的 JPG 分別命名為 `minecraft.jpg`、`wilds.jpg` 或 `cosmos.jpg`，放在 EXE 旁再重啟。移走圖片即可恢復內建背景。
+麥塊、荒野和星空可自訂背景。將自己的 JPG 分別命名為 `minecraft.jpg`、`wilds.jpg` 或 `cosmos.jpg`，放在執行檔所在的資料夾，再重新啟動程式。移走圖片即可恢復內建背景。
 
 For a custom background in Minecraft, Wilds, or Cosmos, put your own `minecraft.jpg`, `wilds.jpg`, or `cosmos.jpg` beside the EXE and restart. Remove the file to restore the built-in background.
 
