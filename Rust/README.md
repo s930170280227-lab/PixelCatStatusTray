@@ -26,11 +26,13 @@ A portable Windows system tray app written in Rust for displaying your status on
 
 ### 安裝與執行
 
-適用於 Windows 10／11 x64 及 Turing Smart Screen 3.5 吋 Rev A（480 × 320）。下載 ZIP 並解壓縮至可寫入的資料夾，接上副螢幕，進入 [Rust/Windows](Windows/) 執行 `PixelCatRust.exe`。
+適用於 Windows 10／11 x64 及 Turing Smart Screen 3.5 吋 Rev A（480 × 320）。Python 和 Rust 版共用同一個 ZIP。解壓縮到可寫入的資料夾，接上副螢幕，執行 [`Rust/Windows/PixelCatRust.exe`](Windows/)。同一台副螢幕一次只能用一個版本。
 
 滑鼠移到貓咪圖示上即可查看狀態。右鍵開啟面板，左鍵點圖示可收起面板，程式仍會常駐系統匣。在「[設定](previews/settings.png)」可切換造型、顯示模式及登入時啟動。
 
-更新時請先結束程式，保留 EXE 同層的 `status_images/` 和 `settings.json`。同一台 USB 螢幕一次只能由一個版本使用。
+### 從獨立 Rust 版更新
+
+結束舊版，先備份原資料夾。從解壓縮後的 `Rust/Windows/` **只複製 `PixelCatRust.exe`** 到原資料夾，取代舊執行檔。保留原本的 `settings.json`、`status_images/` 和自訂背景。舊造型若已停用，程式會改用「經典」。
 
 ## English
 
@@ -46,11 +48,13 @@ Before a meeting, a class or a break, right-click the cat in the system tray to 
 
 ### Getting started
 
-For Windows 10 or 11 x64 and the 3.5-inch Turing Smart Screen Rev A (480 × 320). Extract the ZIP to a writable folder, connect the display, and run `Rust/Windows/PixelCatRust.exe`. The interface is in Traditional Chinese.
+For Windows 10 or 11 x64 and the 3.5-inch Turing Smart Screen Rev A (480 × 320). The ZIP contains both Python and Rust editions. Extract it to a writable folder, connect the display, and run [`Rust/Windows/PixelCatRust.exe`](Windows/). Use one edition per display. The interface is in Traditional Chinese.
 
 Hover over the tray icon to see your status. Right-click to open the panel. Left-click the icon to hide the panel without quitting. Use **設定** for themes, display mode, and startup options.
 
-Quit the app before updating and keep `status_images/` and `settings.json` beside the EXE. Run only one edition per USB display.
+### Updating from standalone PixelCatRust
+
+Quit the old app and back up its folder. From the extracted `Rust/Windows/` folder, copy **only `PixelCatRust.exe`** over the old executable. Keep your existing `settings.json`, `status_images/`, and custom backgrounds. If your previous theme is no longer available, the app uses Classic.
 
 <a id="themes"></a>
 
